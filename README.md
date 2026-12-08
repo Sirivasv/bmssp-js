@@ -15,11 +15,11 @@ first to beat Dijkstra's O(m + n·log n) bound on sparse directed graphs.
 
 ## Project status
 
-**The algorithm is functional end-to-end as of `1.0.0`** 🎉 — `calculateShortestPaths()`
+**The algorithm has been functional end-to-end since `1.0.0`** — `calculateShortestPaths()`
 computes distances via the paper's method (FindPivots → block list → recursive BMSSP with
 the bounded base case), validated node-by-node against a Dijkstra oracle on thousands of
-seeded graphs — up to 2 million nodes. The project was built piece by piece against the paper,
-with every building block shipped, tested, and released individually:
+seeded graphs — up to 2 million nodes. The project was built piece by piece against the paper;
+completed building blocks have been shipped, tested, and released individually:
 
 | Building block (paper) | Where | Status |
 | --- | --- | --- |
@@ -43,6 +43,7 @@ with every building block shipped, tested, and released individually:
 | Public multi-source / bounded entrypoint ([#171](https://github.com/Sirivasv/bmssp-js/issues/171)) | `BMSSP.calculateShortestPathsFrom()` | ✅ done |
 | Public API stabilization + 1.0→2.0 migration note ([#173](https://github.com/Sirivasv/bmssp-js/issues/173)) | `MIGRATION.md` + `docs/index.html` + contract test | ✅ done — **2.0.0** |
 | Direct-CSR construction: build the index/CSR straight from the input, ~½ the construction time ([#212](https://github.com/Sirivasv/bmssp-js/issues/212)) | `BMSSP` constructor | ✅ done — **3.0.0** |
+| Dense-ID construction fast path: skip sorting exact `0..n-1` IDs, keep sorted fallback for other IDs ([#215](https://github.com/Sirivasv/bmssp-js/issues/215)) | `buildIndex()` + `test/graph.test.mjs` | ✅ implemented; no version bump (mid-3.1.0 optimization) |
 
 > **Honest note:** the paper's win is asymptotic, and this repo optimizes for correctness
 > and readability first — but the constant factors have come down a lot. Measured
@@ -248,7 +249,7 @@ Other image versions are on [Docker Hub](https://hub.docker.com/r/sirivasv/bmssp
 
 ```bash
 npm install
-npm test              # Jest suite — every graph seeded, every failure reproducible (~7 s)
+npm test                # Jest suite — every graph seeded, every failure reproducible (~30 s)
 npm run lint          # Prettier + ESLint
 npm run bench         # BMSSP-vs-Dijkstra head-to-head per graph shape, outputs verified
 npm run bench:counts  # …plus comparison-count tables (the paper's own cost metric)
@@ -278,6 +279,16 @@ graphs in a few seconds), and set `FUZZ_XL=1` for an additional 2-million-node r
 | `1.1.0` | Correctness hardening — fuzz tests, edge cases, tie-breaking, input validation, constant-degree transform, API docs | ✅ done |
 | `1.2.0` | Performance & ergonomics — exact Lemma 3.3 asymptotics, BMSSP-vs-Dijkstra benchmarks, cliff investigation, relaxation micro-optimizations | ✅ done |
 | `2.0.0` | API generalization — dense-index engine, typed/flexible inputs, public multi-source/bounded entry point, and public-API stabilization (migration note + locked surface) | ✅ done |
+| `3.0.0` | Performance — direct-CSR construction (#212) | ✅ released 2026-07-22 |
+| `3.1.0` | Performance — dense-ID fast path (#215), repeated-run reset (#216), profiling pass (#217) | Open; #215 fast path implemented, #216–#217 remain |
+| `3.2.0` | Developer experience & interop — TypeScript declarations (#218), browser/bundler usability (#219), API reference (#220) | Open |
+| `3.3.0` | Algorithm features — richer multi-source result (#221), k-shortest paths (#222), one-to-many/all-pairs wrapper (#223) | Open |
+| `4.0.0` | API evolution / engine encapsulation (#224) | Open |
+
+The current package version and latest release are `3.0.0`. The #215 dense-ID fast path
+preserves the numeric-sort fallback for all non-dense IDs and is a mid-3.1.0 optimization;
+it does not close the milestone or require a version bump. The detailed build order and
+pending roadmap proposals are tracked in [`.claude/knowledge/06-milestones-roadmap.md`](.claude/knowledge/06-milestones-roadmap.md).
 
 ## Contributing (humans and AI agents welcome)
 

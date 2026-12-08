@@ -1,21 +1,17 @@
 # 05 — Codebase Map (current state)
 
-<!-- BOOKMARK-COMMIT: 47fae54 -->
-<!-- PENDING-PR-BRANCH: feat/212-direct-csr-construction -->
-<!-- Last validated: 2026-07-22 (Phase C of the #212 PR, branch feat/212-direct-csr-construction,
-     based on main 47fae54). This PR is the milestone-closing 3.0.0 work: DIRECT-CSR
-     CONSTRUCTION — the constructor builds the dense index + CSR + typed labels straight from
-     the validated input edges, removing the intermediate this.graph deep-copy and the
-     this.adjacency Map (and buildAdjacency). Purely construction-side + label-preserving (CSR
-     byte-identical), so every oracle/determinism assertion is unchanged; roughly HALVES
-     construction time (n=500k/m=1.5M: ~510 → ~240 ms median, clean A/B vs main 2.0.0).
-     BREAKING: the public this.graph / this.adjacency fields are gone → getEdges materializes
-     the edge view from CSR on demand. User-confirmed decision (2026-07-22): remove the fields
-     (not lazy getters). Test/bench migration: new test/helpers.mjs edgesOf() + bench-util
-     adjacencyOf() rebuild oracle inputs from getEdges; publicApi.test pins the fields as GONE.
-     **major → 3.0.0** (npm version major applied). Body describes post-merge reality; markers
-     fast-path on the next session's Phase A. Also carries the #173-PR Phase-E 06 reconciliation
-     that branch protection had stranded as a local bookkeeping edit. -->
+<!-- BOOKMARK-COMMIT: 239fdc3813e0017874a5735cacc9c11fd2dc36a3 -->
+<!-- PENDING-PR-BRANCH: issue-215-dense-node-index -->
+<!-- Last validated: 2026-12-08 (Phase C of #215, branch issue-215-dense-node-index,
+     based on main 239fdc3813e0017874a5735cacc9c11fd2dc36a3). This branch adds the #215
+     dense-ID fast path in buildIndex: an O(n) check recognizes exactly 0..n-1 and builds
+     ids/indexOf directly; all other ID sets retain the ascending numeric-sort fallback.
+     CSR layout, label semantics, public API, and [length,hops,id] tie-breaking are unchanged.
+     A/B (Node v24.22.1, 20 warmups, 15 alternating samples, n=100k/m=300k): dense
+     buildIndex 123.86→94.58 ms; full construction 174.28→155.91 ms; gapped full
+     construction 197.30→192.20 ms. This is a mid-3.1.0 performance issue, not a bug fix
+     or milestone closer, so package version remains 3.0.0. Describes the branch's
+     post-merge tree; markers fast-path the next session's Phase A. -->
 
 
 Snapshot of what exists in `bmssp-js` today, so you know what to build on vs. what's missing.
@@ -25,9 +21,9 @@ Snapshot of what exists in `bmssp-js` today, so you know what to build on vs. wh
 This map describes the repo **as of the tree identified by the two markers above**:
 
 - `BOOKMARK-COMMIT` — the `main` commit this map was last validated against.
-- `PENDING-PR-BRANCH` — set only while a PR is in flight: this map was rewritten **inside
-  that PR** (Phase C of `../CLAUDE.md`) and already describes the tree that PR will merge.
-  `(none)` otherwise.
+- `PENDING-PR-BRANCH` — set on the feature branch during Phase C, before opening the PR;
+  it records that this map was rewritten on that branch and already describes the tree the
+  PR will merge. Keep it through merge until Phase A clears it. `(none)` otherwise.
 
 **At session start** (Phase A — after `git checkout main && git pull origin main`), run
 `git rev-parse HEAD` and follow exactly one branch:
@@ -70,8 +66,9 @@ index.mjs                 # re-exports { BMSSP }, { dijkstra }, { constantDegree
 src/
   bmssp.mjs               # BMSSP class — full Algorithm 3 recursion (#43); wires the pieces below.
                           #      Constructor accepts flexible inputs via normalizeGraphInput (#172)
-                          #      and builds the index/CSR DIRECTLY from them (#212) — no this.graph
-                          #      deep-copy, no this.adjacency Map; getEdges reads the CSR on demand
+                          #      and builds the index/CSR DIRECTLY from them (#212); #215 skips the
+                          #      ID sort for dense 0..n-1 IDs, with sorted fallback otherwise
+                          #      — no this.graph deep-copy or this.adjacency Map; getEdges reads CSR
   graph.mjs               # #172: public `Graph` input builder (addVertex/addEdge, chainable) +
                           #      normalizeGraphInput — edge array | adjacency Map/object | Graph →
                           #      canonical { edges, vertices }; `vertices` = explicit vertex universe
@@ -93,7 +90,7 @@ test/
   edgeCases.test.mjs      # #162: 9 deterministic disconnection fixtures — isolated/sink sources, many components, source switching
   tieBreak.test.mjs       # #163: 16 tests — key order, canonical relaxEdge, edge-order determinism, strict Lemma 3.1, lex-oracle hops/preds
   constantDegree.test.mjs # #164: 11 tests — degree ≤ 2 on hand + seeded shapes (incl. star hub), distance preservation via oracle, BMSSP-on-transform, determinism, empty/validation
-  graph.test.mjs          # #172: 18 tests — Graph builder (chain/idempotent/copies/eager validation), adjacency Map/object inputs, object-key coercion, isolated vertices (empty & null neighbor lists, declared, as source), cross-shape oracle equivalence (seeded 2k), unrecognized-input + malformed-adjacency throws
+  graph.test.mjs          # #172/#215: 23 tests — Graph builder (chain/idempotent/copies/eager validation), adjacency Map/object inputs, object-key coercion, isolated vertices (empty & null neighbor lists, declared, as source), cross-shape oracle equivalence (seeded 2k), unrecognized-input + malformed-adjacency throws; #215 dense identity + gapped/fractional/negative sorted-fallback cases
   pathReconstruction.test.mjs # #169: 3 public-API tests — Dijkstra path oracle, unreachable/pre-run/source switching, target validation
   multiSource.test.mjs     # #171: 19 tests — calculateShortestPathsFrom: single-source equivalence, nearest-of-many + custom-d0 multi-source oracle, bounded pruning, all input shapes, reconstructPath/state-reset integration, validation
   publicApi.test.mjs       # #173: CONTRACT tests — pins the 4 exports + BMSSP/Graph supported members + constantDegreeTransform/dijkstra shapes; export/rename drift fails CI. #212: +1 test pinning graph/adjacency as REMOVED (10 total)
@@ -166,8 +163,12 @@ class BMSSP {
   //   this.labels         : { dist:Float64Array, hops:Uint32Array, preds:Int32Array } ← engine d̂
   //   this.k, this.t, this.topLevel : paper parameters, derived in the constructor
   initializeShortestPaths()        // reset public Maps AND engine label arrays to ∞ / 0 / NO_PRED
-  buildIndex(edges)                // #205/#212: sorted-id index + CSR + typed labels built
-                                   //      DIRECTLY from the validated input edges (called in ctor)
+  buildIndex(edges)                // #205/#212/#215: index + CSR + typed labels built directly
+                                   //      from validated edges; dense IDs use identity index,
+                                   //      other IDs use numeric-sort fallback
+  hasDenseNodeIDs(n)                // #215: O(n) exact 0..n-1 membership check
+  buildDenseIdIndex(n)              // #215: identity ids/indexOf maps for dense zero-based IDs
+  buildSortedIdIndex()              // #215: ascending numeric-sort fallback for all other IDs
   getEdges(nodeId)                 // #45/#212: node's [to,weight] edges materialized from the
                                    //      CSR (input edge order); [] for unknown nodes
   deriveParameters()               // #43: k = max(1,⌊(log₂n)^⅓⌋), t = max(1,⌊(log₂n)^⅔⌋),
@@ -215,6 +216,17 @@ Measured payoff: construction time **roughly halved** (n=500k / m=1.5M: ~510 →
 clean A/B vs `main` 2.0.0). Test/bench code that fed the removed fields to the Dijkstra oracles
 rebuilds them from `getEdges` via `edgesOf` (`test/helpers.mjs`) / `adjacencyOf`
 (`benchmarks/bench-util.mjs`); `test/publicApi.test.mjs` pins the two fields as **removed**.
+
+**Dense-ID index fast path (#215, this branch).** `buildIndex(edges)` still assigns every
+index in ascending numeric ID order. For `n > 0`, `hasDenseNodeIDs(n)` first checks that IDs
+`0` and `n-1` exist, then scans the node-ID set once and rejects any non-integer or out-of-range
+ID. With exactly `n` distinct IDs, those conditions prove the set is `0..n-1`; `n = 0` is
+handled directly. `buildDenseIdIndex(n)` then writes `ids[i] = i` and `indexOf.set(i, i)` in
+O(n), avoiding the comparison sort. Every other set (including negative, fractional, gapped,
+or sparse IDs) still uses `buildSortedIdIndex()` and the same numeric sort as before. This is
+construction-only: CSR edge order, public ID translation, typed labels, and the canonical
+`[length, hops, id]` order remain unchanged. Regression tests cover direct identity mappings
+and sorted fallbacks for gapped, fractional, and negative IDs.
 
 **Flexible inputs (#172, `src/graph.mjs`).** `normalizeGraphInput(input)` recognizes four
 shapes and always yields `{ edges: [[from,to,weight]…], vertices: [id…] }`:
@@ -324,7 +336,7 @@ make every frontier comparison strict. Consequences, replacing the pre-#163 guar
 4. **Full determinism:** distances, hops, preds, and even partial-call `U`/`boundKey` are
    invariant under edge-list permutation (`test/tieBreak.test.mjs` asserts this).
 
-**Performance (measured 2026-07-16, addenda through 2026-07-21; Apple Silicon, node
+**Performance (historical harness captures measured 2026-07-16, addenda through 2026-07-21; Apple Silicon, node
 v26.5.0 — full data + methodology in `benchmarks/HEAD-TO-HEAD.md`, latest capture in
 `benchmarks/RESULTS.md`):** algorithm-only wall-clock (construction excluded, Dijkstra fed
 the same prebuilt adjacency): Dijkstra still wins every shape, but **#205's dense-index
@@ -350,8 +362,17 @@ measured at the exact n = 2^18 straddle; that pass is the paper's `≤`-reuse me
 for surfacing ≥-Bi neighbors — not removable as a micro-optimization) — the recorded 5×
 at 4M is that step plus GC/memory amplification at 12M edges. Note `topLevel` is **3
 from n = 10k to 2M** (4 only in n ∈ (2^18, ~376k]) — scale tests buy volume/memory
-pressure, not recursion depth. The default suite runs in ~7.5 s; the opt-in `FUZZ_XL=1`
-2M-node round takes ~33 s.
+pressure, not recursion depth. The latest default `npm test` run (including coverage) took
+~30 s. On 2026-12-08, separate runs with `FUZZ_ROUNDS=25` and `FUZZ_XL=1` passed,
+including the 2M-node oracle case.
+
+**#215 construction A/B (Node v24.22.1; 20 warmups, 15 alternating samples; 2026-12-08):**
+on a dense-ID graph with n = 100k and m = 300k, `buildIndex` improved from 123.86 to
+94.58 ms and complete construction from 174.28 to 155.91 ms. On the gapped-ID control,
+complete construction was 197.30 to 192.20 ms; non-dense inputs retain the prior sort path.
+These are construction measurements, separate from the algorithm-only `npm run bench`
+captures below. This change is label-preserving and leaves all oracle/determinism assertions
+untouched.
 
 ## `src/blockList.mjs` — Lemma 3.3 structure `D` (#42)
 
@@ -690,14 +711,14 @@ every accepted shape. See §"Flexible inputs (#172)" for the per-shape contract.
   declared vertex valid as a source); and **validation** (unknown source, negative/NaN/∞
   initial distance, malformed pair, empty set, unrecognized shape, negative/NaN/non-number
   bound, non-numeric object key).
-- `test/graph.test.mjs` (18, #172): the flexible-input surface. `Graph` builder
+- `test/graph.test.mjs` (23, #172 + #215): the flexible-input surface plus dense-ID construction. `Graph` builder
   (chaining, idempotent `addVertex`, endpoint auto-declare, `toNormalized` copy isolation,
   eager id/weight validation); `new BMSSP` from an adjacency **object** and **Map** and a
   **`Graph`** all equal the edge-array result; object string-keys coerce to numeric ids;
   isolated vertices via empty/`null` neighbor lists and `addVertex` (present-but-∞, and
   valid as a source reaching only itself); cross-shape **oracle equivalence** on a seeded
   2k sparse graph; and the failure modes — unrecognized top-level input, malformed
-  adjacency entry, non-finite declared vertex, and the unchanged indexed edge-array messages.
+  adjacency entry, non-finite declared vertex, and the unchanged indexed edge-array messages. #215 additionally checks identity indexes for dense IDs and numeric-sort fallback for gapped, fractional, and negative IDs.
 - `test/publicApi.test.mjs` (9, #173): the **CONTRACT test** locking the 2.0.0 public
   surface. Asserts `index.mjs` exports exactly `{ BMSSP, Graph, constantDegreeTransform,
   dijkstra }` and their kinds; the `BMSSP` prototype has every documented public method
@@ -736,17 +757,17 @@ every accepted shape. See §"Flexible inputs (#172)" for the per-shape contract.
   (identical maps incl. Infinity → 0; wrong/missing entries counted); `runScenarioBenchmark`
   and `runComparisonCountBenchmark` on tiny injected scenarios return the expected columns
   with **zero mismatches**.
-- Current suite: **238 tests — 237 passing + 1 XL skipped by default** (#212 added a
+- Current suite: **243 tests — 242 passing + 1 XL skipped by default** (#215 adds five dense-index mapping/fallback and oracle regressions; #212 added a
   contract test pinning `graph`/`adjacency` as removed, taking `publicApi.test.mjs` to 10;
-  #171 the 19-test `multiSource.test.mjs`; #172 the 18-test `graph.test.mjs`; `bmssp.mjs`,
+  #171 the 19-test `multiSource.test.mjs`; #172/#215 the 23-test `graph.test.mjs`; `bmssp.mjs`,
   `index.mjs`, `graph.mjs` and `test/helpers.mjs` at 100%),
-  ~100% statement coverage, ~7 s wall-clock (the #164 distance-preservation sweeps run
+  ~100% statement coverage, ~30 s wall-clock in the latest coverage run (the #164 distance-preservation sweeps run
   BMSSP/Dijkstra from every source). No graph data files: every generated test graph comes
-  from a seed; the #162 fixtures are hand-built and fully deterministic. Like #205, the #212
-  direct-CSR change touched construction and the test/bench oracle plumbing (`edgesOf`/
-  `adjacencyOf` rebuild the removed fields from `getEdges`) but not a single oracle/determinism
-  assertion — the fuzz (incl. FUZZ_ROUNDS=25 + FUZZ_XL 2M), edge-case, tie-break-determinism
-  and constant-degree suites pass unchanged, the correctness proof that the CSR is identical.
+  from a seed; the #162 fixtures are hand-built and fully deterministic. The #212 direct-CSR
+  change updated test/bench oracle plumbing (`edgesOf`/`adjacencyOf` rebuild the removed fields
+  from `getEdges`); #215 changes only index construction and adds mapping/fallback and oracle tests.
+  Neither changes oracle/determinism assertions — default and extended fuzz, edge-case,
+  tie-break-determinism, and constant-degree suites pass.
 
 ## Benchmarks (`benchmarks/`, `npm run bench` / `npm run bench:counts`)
 
@@ -802,13 +823,14 @@ BMSSP-vs-Dijkstra head-to-head itself:
 | Typed / flexible graph inputs (Graph builder + adjacency Map/object + explicit vertex universe) | `src/graph.mjs` (new) + `src/bmssp.mjs` (constructor) + `index.mjs` (Graph export) + `test/graph.test.mjs` | #172 | ✅ merged (PR #208, no bump — mid-2.0.0) |
 | Public multi-source / bounded entrypoint (`calculateShortestPathsFrom`) | `src/bmssp.mjs` + `test/multiSource.test.mjs` | #171 | ✅ merged (PR #209, no bump — mid-2.0.0) |
 | Public-API stabilization + 1.0→2.0 migration note | `src/bmssp.mjs` (JSDoc) + `MIGRATION.md` + `docs/index.html` + `examples/` + `test/publicApi.test.mjs` | #173 | ✅ merged (PR #210, **major → 2.0.0**, released 2026-07-21 — milestone-closing) |
-| Direct-CSR construction: build index/CSR from the input, remove public `graph`/`adjacency` | `src/bmssp.mjs` (constructor/buildIndex/getEdges) + `test/helpers.mjs` + `benchmarks/bench-util.mjs` + test/docs migration | #212 | ✅ done-pending-merge (this PR, **major → 3.0.0** — milestone-closing) |
+| Direct-CSR construction: build index/CSR from the input, remove public `graph`/`adjacency` | `src/bmssp.mjs` (constructor/buildIndex/getEdges) + `test/helpers.mjs` + `benchmarks/bench-util.mjs` + test/docs migration | #212 | ✅ merged (PR #213, **major → 3.0.0**, released 2026-07-22; milestone closed) |
+| Skip ID sorting for dense `0..n-1` inputs, retaining sorted fallback | `src/bmssp.mjs` (`hasDenseNodeIDs`, `buildDenseIdIndex`, `buildSortedIdIndex`) + `test/graph.test.mjs` | #215 | ✅ done-pending-merge; mid-3.1.0, no version bump |
 
-Milestones `1.1.0` (correctness hardening), `1.2.0` (performance & ergonomics) and `2.0.0`
-(API-breaking generalization — #205/#172/#171/#173) are all **closed and released**
-(2.0.0 on 2026-07-21, npm + Docker Hub; landed additively, so 2.0.0 had **no breaking
-changes** — see `MIGRATION.md`). Milestone `3.0.0` (performance) is being closed by **this
-PR**: **#212** (direct-CSR construction) is its only issue — it builds the index/CSR straight
-from the input and removes the public `this.graph` / `this.adjacency` fields (the one breaking
-change, hence **major → 3.0.0**), roughly halving construction time. See
+Milestones `1.0.0`–`3.0.0` are **closed and released**; `3.0.0` shipped 2026-07-22 after
+PR #213 merged the milestone-closing #212 direct-CSR construction and removed the public
+`this.graph` / `this.adjacency` fields. Current package version and latest tag are both
+`3.0.0`. Milestone `3.1.0` (performance) is open with #215 (this branch), #216 (fast repeated-
+run reset), and #217 (profile-guided optimization); #215 is the first planned increment, but
+the milestone remains open after it because #216 and #217 are still outstanding. The live
+milestone and issue reconciliation, including 3.2.0, 3.3.0 and 4.0.0, is in
 [06-milestones-roadmap.md](06-milestones-roadmap.md).
