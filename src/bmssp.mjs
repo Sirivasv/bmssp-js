@@ -121,26 +121,24 @@ class BMSSP {
    * every node ID a dense index, lay the given edges out in CSR form over
    * those indices, and allocate the typed-array labels.
    *
-   * Indices are assigned in ASCENDING NUMERIC ID ORDER. That makes index
-   * order equal id order, so the composite-key id tie-break (#163) picks the
-   * same canonical labels the id-keyed engine did — and, because the
-   * assignment depends only on the node-ID set, results stay invariant
-   * under edge-list permutation.
+   * Indices are assigned in ASCENDING NUMERIC ID ORDER. Contiguous zero-based
+   * IDs map directly to themselves after an O(n) membership check; otherwise
+   * a numeric sort assigns indexes. Either way index order equals id order, so
+   * the composite-key id tie-break (#163) picks the same canonical labels the
+   * id-keyed engine did, and results stay invariant under edge-list permutation.
    *
    * @internal
    * @param {Array<[number,number,number]>} edges - The validated input edges;
    *   consumed directly into CSR (no intermediate `this.graph` copy).
    */
   buildIndex(edges) {
-    const sorted = [...this.nodeIDs].sort((a, b) => a - b);
-    const n = sorted.length;
-    const m = edges.length;
-    // ids: index -> original node id; indexOf: original node id -> index
-    this.ids = Float64Array.from(sorted);
-    this.indexOf = new Map();
-    for (let i = 0; i < n; i += 1) {
-      this.indexOf.set(sorted[i], i);
+    const n = this.nodeIDs.size;
+    if (this.hasDenseNodeIDs(n)) {
+      this.buildDenseIdIndex(n);
+    } else {
+      this.buildSortedIdIndex();
     }
+    const m = edges.length;
     // CSR: offsets[u]..offsets[u+1] delimit u's outgoing edges in
     // targets/weights (edge order within a node follows the input edge order;
     // the #163 canonical labels are iteration-order independent anyway)
@@ -164,6 +162,38 @@ class BMSSP {
     this.csr = { offsets, targets, weights };
     // Engine labels: d̂ / hops / canonical preds over dense indices
     this.labels = makeLabels(n);
+  }
+
+  hasDenseNodeIDs(n) {
+    if (n === 0) return true;
+    // Missing endpoints quickly rule out most non-dense sets; when both are
+    // present, cardinality plus an in-range integer check proves exact coverage.
+    if (!this.nodeIDs.has(0) || !this.nodeIDs.has(n - 1)) return false;
+    for (const id of this.nodeIDs) {
+      if (!Number.isInteger(id) || id < 0 || id >= n) return false;
+    }
+    return true;
+  }
+
+  buildDenseIdIndex(n) {
+    // ids: index -> original node id; indexOf: original node id -> index
+    this.ids = new Float64Array(n);
+    this.indexOf = new Map();
+    for (let i = 0; i < n; i += 1) {
+      this.ids[i] = i;
+      this.indexOf.set(i, i);
+    }
+  }
+
+  buildSortedIdIndex() {
+    const sorted = [...this.nodeIDs].sort((a, b) => a - b);
+    const n = sorted.length;
+    // ids: index -> original node id; indexOf: original node id -> index
+    this.ids = Float64Array.from(sorted);
+    this.indexOf = new Map();
+    for (let i = 0; i < n; i += 1) {
+      this.indexOf.set(sorted[i], i);
+    }
   }
 
   /**

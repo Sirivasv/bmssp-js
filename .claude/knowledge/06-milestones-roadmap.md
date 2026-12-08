@@ -1,16 +1,14 @@
 # 06 — Milestones Roadmap
 
-<!-- SYNCED-FROM-GITHUB: 2026-07-22 (Phase C of the #212 PR, branch feat/212-direct-csr-construction,
-     based on main 47fae54). 1.1.0/1.2.0/2.0.0 CLOSED + RELEASED. Milestone **3.0.0 —
-     performance** (number 5) has its only issue #212 (direct-CSR construction) done-pending-
-     merge in this PR (**major → 3.0.0** — milestone-closing). On merge + release, 3.0.0
-     closes. This file also still carries the #173-PR Phase E reconciliation (2.0.0 closed,
-     3.0.0 + #212 created) that branch protection had stranded as a local edit — it rides this
-     PR branch. -->
-<!-- Current package version: 3.0.0 — BUMPED in the #212 PR (npm version major), NOT yet
-     released. Latest tag is 2.0.0. On merge, Phase 2 tags 3.0.0 + GitHub Release (with
-     Announcements discussion) → npm + Docker Hub via publish.yml. Until then this is a
-     bumped-but-untagged version (Phase A step 5 surfaces it). -->
+<!-- SYNCED-FROM-GITHUB: 2026-12-08 (Phase C of #215, branch issue-215-dense-node-index,
+     based on main 239fdc3813e0017874a5735cacc9c11fd2dc36a3). Milestones 1.0.0–3.0.0 are
+     CLOSED + RELEASED. Open milestones: 3.1.0 (#215/#216/#217), 3.2.0 (#218–#220),
+     3.3.0 (#221–#223), 4.0.0 (#224). #215 is recorded as done-pending-merge. 3.1.0 stays
+     open because #216/#217 remain. -->
+<!-- Current package version: 3.0.0; latest release/tag is 3.0.0 (published 2026-07-22),
+     and the tag matches package.json. #215 is a mid-3.1.0 performance optimization, not a
+     bug fix or milestone closer, so this branch makes no version bump and creates no tag
+     or release. -->
 <!-- Release-discussion convention (user-directed 2026-07-21): every GitHub Release also
      creates a linked discussion — pass --discussion-category "Announcements" to
      gh release create (the UI's "Create a discussion for this release" checkbox) -->
@@ -47,28 +45,29 @@ it runs the same Phase C reconciliation directly on `main`.
 
 ---
 
-## 📋 Roadmap proposals (pending user approval)
+## 📋 Roadmap proposals (pending owner approval)
 
-**#212 PR (this PR, milestone-closing → 3.0.0) — proposals:**
+**For #215 (mid-3.1.0) — proposals for later owner review:**
 
-1. **Close milestone `3.0.0`** — #212 is its only issue; on this PR's merge + the 3.0.0
-   release, the milestone is complete (1/1).
-2. **Decide the next milestone direction with the user.** With 3.0.0 the core algorithm is
-   feature-complete *and* the big construction/engine perf levers (#205 dense-index, #212
-   direct-CSR) are spent. There is no defined next milestone. Options to weigh with the user:
-   (a) a **further-performance** milestone (see proposal 3 for a concrete candidate), (b) an
-   **ergonomics/interop** milestone (e.g. TypeScript type declarations, a streaming/large-graph
-   ingestion path), or (c) declare the project **feature-complete / maintenance-mode** and open
-   no new milestone. Recommend deciding (a/b/c) before filing anything.
-3. **(Optional) File a follow-up perf issue: "Skip the id sort for already-dense inputs."**
-   `buildIndex` still sorts the node-ID set (`O(n log n)`) to assign ascending-id indices; when
-   the input ids are already the dense range `0..n-1` (a common case, e.g. generated grids),
-   the sort is avoidable with a fast-path (detect contiguous ids, or a counting/radix pass).
-   Purely a construction micro-opt, label-preserving. File only if the user wants a further-perf
-   milestone (proposal 2a).
+1. **Clarify 3.1.0 sequencing on #216 and #217.** Note that #216 (repeated-run reset) is
+   technically independent of #215 but is the next recommended performance target; ask #217
+   to declare its exact post-#215 benchmark baseline and whether #216 is included. Do not close
+   milestone 3.1.0 after #215: #216 and #217 remain open.
+2. **Clarify #220's documentation-generation acceptance.** Make TypeDoc/reference generation
+   explicitly optional or dependent on #218 (.d.ts); the current `static.yml` deploys `docs/`
+   but does not generate API docs. Keep 3.2.0 and the current issue assignments unchanged.
+3. **Tighten 3.3.0 issue contracts before implementation.** On #221 specify the returned
+   boundary and `vertices` type; on #222 define `k` edge cases and unreachable-target behavior;
+   on #223 decide whether one-to-many, all-pairs, or both are required and define result ordering
+   and memory expectations. These are proposals, not settled API decisions.
+4. **Clarify #224's breaking-boundary prerequisites.** Record that #215 should be settled before
+   engine encapsulation for sequencing (not as a technical blocker), define which supported
+   fields remain public, and make the raw `bmssp(l, B, S)` keep-versus-advanced-API decision an
+   explicit owner choice. Keep #224 in 4.0.0.
 
-_These are Phase E gated GitHub writes — execute only after the user confirms the merge, one
-confirmation per edit._
+No new issue, milestone move, due date, or milestone closure is proposed. These are Phase E
+gated GitHub edits: execute only after owner confirmation, one confirmation per edit. No issue
+or milestone edits were made for these proposals.
 
 _Previously executed proposals (kept for provenance):_
 
@@ -144,9 +143,12 @@ executed 2026-07-17.)_
 
 ---
 
-## Current state (as synced)
+## Project history and current reconciliation
 
-- **Package version:** `1.0.1` — released 2026-07-16 (npm + Docker Hub), tag matches.
+- **Latest reconciliation (2026-12-08):** package version and latest tag/release are both
+  `3.0.0`; #215 is recorded as done-pending-merge, with no version bump. Open milestones are
+  3.1.0 (#215/#216/#217), 3.2.0 (#218–#220),
+  3.3.0 (#221–#223), and 4.0.0 (#224); see the detailed tables below.
 - **Milestone `1.0.0`:** **closed on GitHub** — all 11 issues done. The algorithm is
   functional end-to-end.
 - **#161 property/fuzz suite:** merged (PR #184) and released as `1.0.1`.
@@ -160,15 +162,10 @@ executed 2026-07-17.)_
   and dates preserved), `main` + all 21 tags force-pushed with ruleset 7764713
   temporarily disabled. **All commit SHAs before 2026-07-17 changed**; old SHAs in
   closed PRs/issues no longer resolve. Repo-local git config now signs future commits.
-- **Milestone `1.1.0` — correctness hardening** (in progress). #162 merged (PR #187),
-  #163 merged (PR #188), **#165 merged** (PR #191: constructor input validation rejects
-  malformed edges, non-numeric node IDs, and invalid weights while preserving empty-graph
-  construction), and **#164 done-pending-merge** (this PR): the opt-in constant-degree
-  transform (`src/constantDegree.mjs`, re-exported from `index.mjs`) rewrites any graph to
-  in/out-degree ≤ 2 by splitting each vertex into a zero-weight port cycle — distance-
-  preserving, correctness-independent, verified degree-bounded and oracle-equal from every
-  source across the five seeded shapes (incl. the star hub). No bump. **Only #166 (JSDoc)
-  now remains — its PR closes the milestone (minor → `1.1.0`).**
+- **Milestone `1.1.0` — correctness hardening (closed/released 2026-07-21):** #162 (PR #187),
+  #163 (PR #188), #165 (PR #191), #164 (PR #195), and #166 (PR #196) all merged. The
+  input-validation and constant-degree-transform details below are historical progress notes;
+  #166 closed the milestone and carried the minor bump to `1.1.0`.
 - **Phase A reconciliation (2026-07-21, this session):** PR #195 (the #164 branch) merged
   as `main` HEAD `a1dac45`; `05`'s bookmark fast-path flipped. No pending release found
   (`package.json` 1.0.1 == latest tag).
@@ -324,7 +321,7 @@ executed 2026-07-17.)_
   Announcements discussion → npm 2.0.0 + Docker Hub, publish.yml succeeded). Phase E executed:
   milestone **2.0.0 closed** (4/4), issue **#212** (direct-CSR construction) filed under a new
   **3.0.0 — performance** milestone.
-- **#212 done-pending-merge (this PR, major → 3.0.0 — milestone-closing):** direct-CSR
+- **#212 merged (PR #213, major → 3.0.0 — milestone-closing; released 2026-07-22):** direct-CSR
   construction, the only issue in milestone 3.0.0. The constructor now builds the dense index
   + CSR + typed labels **directly** from the normalized input edges (`buildIndex(edges)`),
   removing the intermediate `this.graph` deep-copy and the eager `this.adjacency` Map
@@ -339,9 +336,22 @@ executed 2026-07-17.)_
   `adjacencyOf()` rebuild the oracle inputs from `getEdges`; `test/publicApi.test.mjs` pins the
   two fields as **removed** (10 contract tests). Docs: `MIGRATION.md` 2→3 section,
   `docs/index.html` + `README` note the removal. Suite 238 (237 + 1 XL skip), lint clean.
-  **major → 3.0.0** (`npm version major`). Roadmap proposals: close milestone 3.0.0, decide the
-  next-milestone direction with the user, optionally file the id-sort fast-path perf issue
-  (Phase E).
+  **major → 3.0.0** (`npm version major`). The milestone closed and release tag/package
+  3.0.0 shipped 2026-07-22; the deferred dense-ID sort fast path became #215 in 3.1.0.
+- **#215 done-pending-merge (mid-3.1.0, no bump):** `buildIndex` detects
+  exactly the dense `0..n-1` ID set in O(n), builds identity `ids`/`indexOf`, and keeps the
+  numeric-sort fallback for all other ID sets. It preserves CSR construction, ascending-ID
+  indices, public behavior, and canonical `[length, hops, id]` labels. Dense A/B at n=100k,
+  m=300k (Node v24.22.1, 20 warmups, 15 alternating samples): `buildIndex` 123.86→94.58 ms;
+  full construction 174.28→155.91 ms; gapped full construction 197.30→192.20 ms. Regression
+  tests cover dense identity mapping and gapped/fractional/negative fallback inputs.
+- **Phase A reconciliation (2026-12-08, read-only):** main HEAD is
+  `239fdc3813e0017874a5735cacc9c11fd2dc36a3`; PR #213 merged #212 at
+  `57024a387a103c03e53fb53055c5a50ab949ab32`, and main has advanced past that merge through
+  dependency updates only (no source, test, benchmark, example, or package-version code change).
+  `package.json` and the latest release/tag both say `3.0.0`; no bumped-but-unreleased version
+  was found. GitHub lists 3.1.0 open with #215/#216/#217, 3.2.0 with #218–#220, 3.3.0 with
+  #221–#223, and 4.0.0 with #224. The detailed open-issue build order is below.
 - **Examples + Docker refresh (PR #207 merged, 2026-07-21, commit 50faa4a;
   user-directed, no issue, no bump):** the stale single `examples/main.mjs` (it only
   printed the raw edge list — never ran the algorithm) is replaced by a standalone gallery
@@ -439,19 +449,70 @@ _Note after #43:_ `bmssp(l, B, S)` already **is** a bounded multi-source call in
 #171 designed the public API around it (`calculateShortestPathsFrom`), rather than new
 algorithm work.
 
-## Milestone `3.0.0` (milestone #5) — performance — being closed by this PR
+## Milestone `3.0.0` (milestone #5) — performance — ✅ CLOSED + RELEASED (2026-07-22)
 
-Opened 2026-07-21 (Phase E of the #173 PR) to host post-2.0 engine work. The core algorithm is
-feature-complete; this milestone is about speed. Its only issue, #212, is done-pending-merge in
-this PR (**major → 3.0.0**), so on merge + release the milestone closes.
+Opened 2026-07-21 (Phase E of the #173 PR) to host post-2.0 engine work. Its only issue, #212,
+merged as PR #213 and shipped in the **3.0.0** release on 2026-07-22. GitHub now marks this
+milestone closed (1/1).
 
 | # | Issue | Labels | Notes |
 |---|---|---|---|
-| 212 | Direct-CSR construction — build the index/CSR without the edge-list round-trip | enhancement | ✅ done-pending-merge (this PR, **major → 3.0.0** — milestone-closing): the constructor builds the dense index + CSR + typed labels straight from the normalized input; **removed** the public `this.graph`/`this.adjacency` fields (user-confirmed breaking approach, not lazy getters) → `getEdges` serves the edge view from CSR. Construction ~halved (n=500k/m=1.5M: ~510 → ~240 ms). CSR byte-identical → every oracle/determinism assertion unchanged |
+| 212 | Direct-CSR construction — build the index/CSR without the edge-list round-trip | enhancement | ✅ merged (PR #213, **major → 3.0.0**, released 2026-07-22): constructor builds dense index + CSR + typed labels from normalized input; removed public `this.graph`/`this.adjacency`; `getEdges` materializes CSR view. Construction ~halved (n=500k/m=1.5M: ~510 → ~240 ms). CSR byte-identical; oracle/determinism assertions unchanged |
 
-_Decision (user-confirmed 2026-07-22):_ took the **breaking** approach — remove `graph`/
-`adjacency` outright (not a non-breaking lazy-getter), so this PR is the **major → 3.0.0**
-milestone-closer rather than a pre-3.0 minor.
+_Decision (user-confirmed 2026-07-22):_ the breaking approach removed `graph`/`adjacency`
+outright rather than retaining lazy getters; this is why the milestone-closing release was a
+major version.
+
+## Milestone `3.1.0` (milestone #6) — performance — OPEN
+
+Post-3.0.0 non-breaking engine/construction speedups, profiled and measured. Build order:
+complete #215 in this branch, then target #216; #216 is technically independent, but placing
+it next gives the profiling pass #217 a declared repeated-query baseline. #217 must state
+whether #216 is included in its post-#215 comparison.
+
+| # | Issue | Labels | Notes |
+|---|---|---|---|
+| 215 | Skip the id sort in `buildIndex` for already-dense (`0..n-1`) inputs | enhancement · help wanted | ✅ done-pending-merge; issue #215 remains open and 3.1.0 remains open. O(n) identity-index fast path; numeric-sort fallback retained; dense and gapped A/B measured; no bump (mid-milestone, non-bugfix) |
+| 216 | Fast per-run reset for repeated SSSP queries | enhancement · help wanted | OPEN; reduce repeated-query reset and public-Map churn while preserving fresh-run semantics; no formal dependency on #215 |
+| 217 | Profile-guided constant-factor pass (BlockList + relaxation), post-#212 | enhancement · help wanted | OPEN; profile first and retain A/B, oracle/fuzz/determinism, and comparison-count evidence; declare whether #216 is in the baseline |
+
+The milestone remains open after #215 because #216 and #217 are still open. No milestone
+closure or re-scoping is proposed here.
+
+## Milestone `3.2.0` (milestone #7) — developer experience & interop — OPEN
+
+Non-breaking type declarations, browser/bundler verification, and API-reference polish. #218
+is the type-surface source of truth; #220 can remain hand-written independently, but any
+generated API reference should follow the declaration/JSDoc decision. #219 is a separate
+browser/package validation track.
+
+| # | Issue | Labels | Notes |
+|---|---|---|---|
+| 218 | Ship TypeScript type declarations (`.d.ts`) for the public surface | documentation · enhancement · help wanted | OPEN; types must match the locked public API and be checked in CI |
+| 219 | Browser/bundler usability — verify tree-shakeable ESM + add a browser example | enhancement · help wanted | OPEN; prove browser and bundler behavior, add runnable example |
+| 220 | API reference site polish — cover every public member with runnable snippets | documentation · help wanted | OPEN; clarify whether TypeDoc generation is optional and dependent on #218; `static.yml` deploys but does not generate docs |
+
+## Milestone `3.3.0` (milestone #8) — algorithm features — OPEN
+
+Non-breaking additions on the SSSP core. These issues have no formal relationship to #215;
+#223's repeated-run performance should be considered alongside #216. Before implementation,
+make each proposed result/API contract explicit.
+
+| # | Issue | Labels | Notes |
+|---|---|---|---|
+| 221 | Richer multi-source return — optional `{ bound, vertices }` | enhancement · help wanted | OPEN; define returned boundary and `vertices` type; preserve current default no-return behavior |
+| 222 | k-shortest paths (Yen's algorithm) on the SSSP core | enhancement · help wanted | OPEN; clarify `k` validation/edge cases, unreachable targets, duplicate edges, and deterministic output |
+| 223 | One-to-many / all-pairs convenience wrapper | enhancement · help wanted | OPEN; decide one-to-many, all-pairs, or both; define result ordering and memory expectations; coordinate with #216 |
+
+## Milestone `4.0.0` (milestone #9) — API evolution / engine encapsulation — OPEN
+
+The next breaking boundary batches API changes so consumers upgrade once. Its only open issue
+is #224. Settle #215 first as a sequencing recommendation, not a technical dependency, and
+resolve the raw `bmssp(l, B, S)` compatibility choice before private-field conversion.
+
+| # | Issue | Labels | Notes |
+|---|---|---|---|
+| 224 | Encapsulate the dense-index engine — `#`-private internals | enhancement · help wanted | OPEN; privatize engine state, move tests off instance internals, update `publicApi.test.mjs`, migration note, and docs; explicitly decide the raw `bmssp(l,B,S)` surface |
 
 ---
 
@@ -463,8 +524,9 @@ Not every merged PR ships a release — not even every issue-closing PR. **Semve
 1. **Bug-fix PR** (corrects wrong shipped behavior) → **patch** bump inside the PR
    (`npm version patch --no-git-tag-version` keeps `package.json` + `package-lock.json`
    in sync), release after the merge.
-2. **PR closing a milestone's last open issue** → **minor** bump (**major** for `2.0.0`),
-   so released versions land exactly on the milestone names (`1.1.0`, `1.2.0`, `2.0.0`).
+2. **PR closing a milestone's last open issue** → **minor** bump (**major** for a major
+   API milestone such as `2.0.0`, `3.0.0`, or `4.0.0`), so released versions land exactly on
+   their milestone names (`1.1.0`, `1.2.0`, `2.0.0`, `3.0.0`, `4.0.0`).
 3. **Everything else** — issue-closing or not (tests, docs, tooling, refactors,
    mid-milestone features) → **no bump, no release**; the work reaches npm with the
    milestone-closing release.

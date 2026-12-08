@@ -1,10 +1,13 @@
 # 07 — Glossary
 
-<!-- Updated on: 2026-07-22 (#212 PR: direct-CSR construction — removed the public
-     this.graph / this.adjacency fields + buildAdjacency; buildIndex(edges); getEdges
-     served from CSR; edgesOf/adjacencyOf test-bench helpers; breaking → 3.0.0.
-     Previous update 2026-07-21 (#172 PR): flexible inputs — Graph builder,
-     normalizeGraphInput, explicit vertex universe; four public exports. Same day:
+<!-- Updated on: 2026-12-08 (#215: buildIndex(edges) skips numeric sorting for exact dense
+     zero-based IDs via an O(n) membership check and identity ids/indexOf maps; all other ID
+     sets retain the numeric-sort fallback; construction-only, no label/API change, no bump.
+     Previous update 2026-07-22 (#212 PR: direct-CSR construction — removed the public
+     this.graph / this.adjacency fields + buildAdjacency; getEdges served from CSR;
+     edgesOf/adjacencyOf test-bench helpers; breaking → 3.0.0. Earlier update 2026-07-21
+     (#172 PR): flexible inputs — Graph builder, normalizeGraphInput, explicit vertex
+     universe; four public exports. Same day:
      #205 dense-index engine — makeLabels, labelKey, CSR, dense index, buildIndex,
      syncLabelsIn/Out, boundToEngine/keyToPublic, bmsspIndex; NO_PRED now -1;
      relaxEdge/baseCase/findPivots typed-array signatures; #168 compareKeyParts + RELAX_*) -->
@@ -136,14 +139,24 @@ Quick lookup for the symbols and terms used across the paper, the notes, and the
   integer `0..n-1`, assigned in **ascending numeric id order** (`buildIndex`). `this.ids`
   (`Float64Array`) is index → id, `this.indexOf` (`Map`) is the inverse. Index order
   equals id order, so the composite-key tie-break makes the same canonical choice it did
-  on ids — the refactor is label-preserving. The algorithm modules run entirely on indices.
+  on ids — the refactor is label-preserving. Since #215, exact zero-based dense IDs use the
+  identity mapping directly; every other ID set is still sorted numerically. The algorithm
+  modules run entirely on indices.
+- **Dense-ID fast path** (#215) — `buildIndex(edges)` detects the exact node-ID set `0..n-1`
+  in O(n), then fills `ids[i] = i` and `indexOf.set(i, i)` without sorting. For nonempty
+  graphs it checks the endpoints and scans for integer IDs in `[0,n)`; with `n` distinct
+  IDs, that proves exact coverage. Empty graphs take the direct empty path. Negative,
+  fractional, gapped, and other non-dense IDs retain the prior ascending numeric-sort path.
+  This changes construction cost only: CSR ordering, public behavior, and canonical
+  `[length, hops, id]` labels do not change.
 - **CSR** (#205) — Compressed-Sparse-Row graph layout, `this.csr = { offsets:Uint32Array,
   targets:Uint32Array, weights:Float64Array }`. Node `u`'s outgoing edges are
   `targets/weights[offsets[u] .. offsets[u+1])`. Replaces per-edge `adjacency.get` +
   iterator/destructuring in the hot loops.
-- **`buildIndex(edges)`** (#205; takes `edges` since #212) — constructor step building the
-  dense index (`ids`/`indexOf`), the CSR arrays (`this.csr`), and the typed label state
-  (`this.labels`) directly from the validated input edges (no `this.graph` copy).
+- **`buildIndex(edges)`** (#205; takes `edges` since #212; dense-ID fast path #215) —
+  constructor step building the dense index (`ids`/`indexOf`), CSR arrays (`this.csr`), and
+  typed label state (`this.labels`) directly from validated edges (no `this.graph` copy); it
+  uses identity indexes for exact `0..n-1` IDs and numeric sorting otherwise.
 - **Adjacency list (oracle)** — the *local* adjacency `Map` that `src/dijkstra.mjs` builds
   internally per call. Since #212 the class no longer keeps a persistent adjacency Map; the
   benchmark's fair baseline builds one once via `adjacencyOf` (below) from `getEdges`.

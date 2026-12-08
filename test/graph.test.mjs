@@ -21,6 +21,41 @@ const EDGES = [
   [5, 4, 9],
 ];
 
+const NON_DENSE_ID_CASES = [
+  {
+    kind: "negative",
+    source: -2,
+    edges: [
+      [-2, 0, 7],
+      [-2, 3, 4],
+      [3, 0, 1],
+      [0, 2, 2],
+      [3, 2, 8],
+    ],
+  },
+  {
+    kind: "gapped",
+    source: 1,
+    edges: [
+      [1, 3, 2],
+      [1, 8, 10],
+      [3, 8, 3],
+      [8, 13, 1],
+      [20, 13, 5],
+    ],
+  },
+  {
+    kind: "fractional",
+    source: 0.25,
+    edges: [
+      [0.25, 1.5, 4],
+      [0.25, 2.75, 1],
+      [2.75, 1.5, 1],
+      [1.5, 4.5, 1],
+    ],
+  },
+];
+
 function distancesFromEdges(edges, source) {
   const bmssp = new BMSSP(edges);
   bmssp.calculateShortestPaths(source);
@@ -184,6 +219,50 @@ describe("input validation across shapes", () => {
     expect(new BMSSP(new Map()).nodeIDs.size).toBe(0);
     expect(new BMSSP(new Graph()).nodeIDs.size).toBe(0);
   });
+});
+
+describe("dense index construction (#215)", () => {
+  test("contiguous zero-based IDs map directly in ascending order", () => {
+    const bmssp = new BMSSP([
+      [4, 1, 1],
+      [2, 3, 1],
+      [1, 0, 1],
+      [3, 4, 1],
+    ]);
+
+    expect([...bmssp.ids]).toEqual([0, 1, 2, 3, 4]);
+    expect([...bmssp.indexOf]).toEqual([
+      [0, 0],
+      [1, 1],
+      [2, 2],
+      [3, 3],
+      [4, 4],
+    ]);
+  });
+
+  test("negative, gapped, and fractional IDs retain numeric-sort indexes", () => {
+    for (const { edges } of NON_DENSE_ID_CASES) {
+      const bmssp = new BMSSP(edges);
+      const sorted = [...bmssp.nodeIDs].sort((a, b) => a - b);
+      expect([...bmssp.ids]).toEqual(sorted);
+      expect([...bmssp.indexOf]).toEqual(
+        sorted.map((id, index) => [id, index]),
+      );
+    }
+  });
+
+  test.each(NON_DENSE_ID_CASES)(
+    "$kind IDs retain Dijkstra-equivalent BMSSP distances",
+    ({ edges, source }) => {
+      const bmssp = new BMSSP(edges);
+      bmssp.calculateShortestPaths(source);
+      const oracle = dijkstra(edges, bmssp.nodeIDs, source);
+
+      for (const id of bmssp.nodeIDs) {
+        expect(bmssp.shortestPaths.get(id)).toBe(oracle.get(id));
+      }
+    },
+  );
 });
 
 describe("cross-shape equivalence on seeded graphs (vs Dijkstra oracle)", () => {
