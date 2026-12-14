@@ -125,6 +125,11 @@ Reuse the instance for multiple queries on the same graph. Each query resets the
 existing result Maps in place, so copy any result you want to keep:
 
 ```javascript
+import { BMSSP } from "bmssp";
+
+const graph = new BMSSP([[0, 1, 1]]);
+graph.calculateShortestPaths(0);
+
 const fromZero = new Map(graph.shortestPaths);
 graph.calculateShortestPaths(1);
 console.log(fromZero.get(0)); // 0
