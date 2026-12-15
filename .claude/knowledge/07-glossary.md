@@ -82,6 +82,8 @@ Quick lookup for the symbols and terms used across the paper, the notes, and the
 
 ## Code / repo terms
 
+- **TypeScript entry** — `index.d.ts` declares the package's supported classes and functions. `test/publicTypes.mts` checks the typed public surface.
+
 - **Constructor input contract (#165)** — `new BMSSP(inputGraph)` requires an array of exact
   `[from, to, weight]` arrays. Both node IDs and the weight must be finite numbers, and the
   weight must be non-negative; failures identify the offending edge index. `[]` remains a
