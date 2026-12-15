@@ -82,6 +82,9 @@ Quick lookup for the symbols and terms used across the paper, the notes, and the
 
 ## Code / repo terms
 
+- **Optional multi-source result** — `returnResult: true` returns `{ bound, vertices }`.
+  `bound` is the scalar BMSSP boundary and `vertices` contains completed original node IDs.
+
 - **Constructor input contract (#165)** — `new BMSSP(inputGraph)` requires an array of exact
   `[from, to, weight]` arrays. Both node IDs and the weight must be finite numbers, and the
   weight must be non-negative; failures identify the offending edge index. `[]` remains a

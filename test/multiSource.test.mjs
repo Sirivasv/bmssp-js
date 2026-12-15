@@ -24,6 +24,47 @@ const HAND = [
   [4, 6, 2],
 ];
 
+describe("#221 optional multi-source result", () => {
+  test("returns the boundary and only original node IDs completed below it", () => {
+    const g = new BMSSP([
+      [10, 20, 2],
+      [20, 90, 2],
+      [70, 90, 4],
+    ]);
+    const result = g.calculateShortestPathsFrom([10, 70], {
+      bound: 4,
+      returnResult: true,
+    });
+    expect(result).toEqual({ bound: 4, vertices: new Set([10, 20, 70]) });
+    expect(g.shortestPaths.get(90)).toBe(Infinity);
+    expect(g.reconstructPath(20)).toEqual([10, 20]);
+
+    const unbounded = g.calculateShortestPathsFrom([10, 70], {
+      returnResult: true,
+    });
+    expect(unbounded).toEqual({
+      bound: Infinity,
+      vertices: new Set([10, 20, 70, 90]),
+    });
+    expect(g.shortestPaths.get(90)).toBe(4);
+    expect(result.vertices).toEqual(new Set([10, 20, 70]));
+  });
+
+  test("keeps the result undefined by default and respects a zero bound", () => {
+    const g = new BMSSP(HAND);
+    expect(g.calculateShortestPathsFrom([0])).toBeUndefined();
+    expect(
+      g.calculateShortestPathsFrom([0], { bound: 4, returnResult: false }),
+    ).toBeUndefined();
+    expect(
+      g.calculateShortestPathsFrom([0], { bound: 0, returnResult: true }),
+    ).toEqual({
+      bound: 0,
+      vertices: new Set(),
+    });
+  });
+});
+
 // Multi-source oracle: min over sources of (initial distance + Dijkstra dist).
 function multiSourceOracle(graph, nodeIDs, initial) {
   const oracles = new Map();

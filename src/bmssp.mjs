@@ -566,11 +566,18 @@ class BMSSP {
    * @param {object} [options]
    * @param {number} [options.bound=Infinity] - Strict distance upper bound B;
    *   only vertices with distance < B are completed. Infinity runs unbounded.
+   * @param {boolean} [options.returnResult=false] - Expose the returned
+   *   numeric boundary and completed original node IDs.
+   * @returns {{ bound: number, vertices: Set<number> }|undefined}
+   *   With returnResult, the scalar boundary returned by BMSSP and its completed set.
    * @throws {Error} If sources is empty or an unrecognized shape, a source id
    *   is not in the graph, an initial distance is not a non-negative finite
    *   number, or bound is not a non-negative number / Infinity.
    */
-  calculateShortestPathsFrom(sources, { bound = Infinity } = {}) {
+  calculateShortestPathsFrom(
+    sources,
+    { bound = Infinity, returnResult = false } = {},
+  ) {
     this.initializeShortestPaths();
 
     const seeded = this.normalizeSources(sources);
@@ -587,11 +594,7 @@ class BMSSP {
     for (const [id, dist] of seeded) {
       this.shortestPaths.set(id, dist);
     }
-    const { vertices } = this.bmssp(
-      this.topLevel,
-      bound,
-      new Set(seeded.keys()),
-    );
+    const result = this.bmssp(this.topLevel, bound, new Set(seeded.keys()));
 
     // Under a finite bound the top-level call is a successful execution whose
     // returned set U is exactly the vertices completed below B. BMSSP relaxes
@@ -601,12 +604,15 @@ class BMSSP {
     // whose U already equals the reachable set — no pruning needed there).
     if (bound !== Infinity) {
       for (const id of this.nodeIDs) {
-        if (!vertices.has(id)) {
+        if (!result.vertices.has(id)) {
           this.shortestPaths.set(id, Infinity);
           this.hops.delete(id);
           this.preds.delete(id);
         }
       }
+    }
+    if (returnResult === true) {
+      return { bound: result.bound, vertices: result.vertices };
     }
   }
 
