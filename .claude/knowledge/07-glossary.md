@@ -82,6 +82,8 @@ Quick lookup for the symbols and terms used across the paper, the notes, and the
 
 ## Code / repo terms
 
+- **Public API reference** — `docs/index.html` describes the supported exports and members and gives standalone examples. GitHub Pages publishes the static page.
+
 - **Constructor input contract (#165)** — `new BMSSP(inputGraph)` requires an array of exact
   `[from, to, weight]` arrays. Both node IDs and the weight must be finite numbers, and the
   weight must be non-negative; failures identify the offending edge index. `[]` remains a

@@ -1,17 +1,8 @@
 # 05 — Codebase Map (current state)
 
-<!-- BOOKMARK-COMMIT: 239fdc3813e0017874a5735cacc9c11fd2dc36a3 -->
-<!-- PENDING-PR-BRANCH: issue-215-dense-node-index -->
-<!-- Last validated: 2026-12-08 (Phase C of #215, branch issue-215-dense-node-index,
-     based on main 239fdc3813e0017874a5735cacc9c11fd2dc36a3). This branch adds the #215
-     dense-ID fast path in buildIndex: an O(n) check recognizes exactly 0..n-1 and builds
-     ids/indexOf directly; all other ID sets retain the ascending numeric-sort fallback.
-     CSR layout, label semantics, public API, and [length,hops,id] tie-breaking are unchanged.
-     A/B (Node v24.22.1, 20 warmups, 15 alternating samples, n=100k/m=300k): dense
-     buildIndex 123.86→94.58 ms; full construction 174.28→155.91 ms; gapped full
-     construction 197.30→192.20 ms. This is a mid-3.1.0 performance issue, not a bug fix
-     or milestone closer, so package version remains 3.0.0. Describes the branch's
-     post-merge tree; markers fast-path the next session's Phase A. -->
+<!-- BOOKMARK-COMMIT: 7195a50556665ea0b17d7525f6be418a53ef275f -->
+<!-- PENDING-PR-BRANCH: docs/issue-220 -->
+<!-- Last validated: 2026-12-16 against main 7195a50 and the static API reference changes for #220. -->
 
 
 Snapshot of what exists in `bmssp-js` today, so you know what to build on vs. what's missing.
@@ -126,9 +117,8 @@ examples/                 # standalone, copy-pasteable gallery — each file imp
   06-multi-source.mjs     #   #171 surface: calculateShortestPathsFrom — nearest-of-many, custom d0, bounded pruning
   run-all.mjs             #   runs all six in order (the Docker image's default CMD)
   README.md               #   gallery index + Docker run/override/mount recipes
-docs/index.html           # public-API reference (GitHub Pages via static.yml); since #173
-                          # documents all FOUR exports (BMSSP, Graph, dijkstra,
-                          # constantDegreeTransform) + calculateShortestPathsFrom + advanced bmssp
+docs/index.html           # public API reference (GitHub Pages via static.yml) with standalone
+                          # Node examples for the exports and supported class members (#220)
 MIGRATION.md              # #173: 1.0 → 2.0 migration note (no breaking changes; the locked
                           # public surface + what's now explicitly @internal), linked from README
 ```

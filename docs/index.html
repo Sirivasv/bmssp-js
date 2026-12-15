@@ -156,10 +156,10 @@ const graph = new BMSSP([
 ]);
 
 graph.calculateShortestPaths(0);
-graph.shortestPaths;      // Map(3) { 0 => 0, 1 => 50, 2 => 25 }
-graph.reconstructPath(1); // [0, 1]</code></pre>
+console.log(graph.shortestPaths);      // Map(3) { 0 => 0, 1 => 50, 2 => 25 }
+console.log(graph.reconstructPath(1)); // [0, 1]</code></pre>
 
-        <h2>Public API</h2>
+        <h2 id="public-api">Public API</h2>
         <p>The package has exactly four exports: <code>BMSSP</code>, <code>Graph</code>,
            <code>dijkstra</code>, and <code>constantDegreeTransform</code>. This surface is
            <strong>stable since 2.0.0</strong> (3.0.0 removed only the little-used
@@ -171,7 +171,8 @@ graph.reconstructPath(1); // [0, 1]</code></pre>
               target="_blank" rel="noopener">examples gallery</a>. Anything not listed here
            (the block list, the indexed heap, <code>BaseCase</code>/<code>FindPivots</code>,
            and the <code>BMSSP</code> class's dense-index engine members) is internal and may
-           change in a minor release.</p>
+           change in a minor release. Each JavaScript example can be saved as an <code>.mjs</code>
+           file and run with Node.js after installing <code>bmssp</code>.</p>
 
         <h3><code>new BMSSP(input)</code></h3>
         <p>
@@ -200,9 +201,13 @@ const g = new Graph()
   .addEdge(0, 2, 25)
   .addVertex(9); // an isolated vertex — present, but unreachable
 
+console.log(g.hasVertex(9)); // true
+console.log(g.vertexCount, g.edgeCount); // 4 2
+console.log(g.toNormalized().edges); // [[0, 1, 50], [0, 2, 25]]
+
 const graph = new BMSSP(g);
 graph.calculateShortestPaths(0);
-graph.shortestPaths.get(9); // Infinity</code></pre>
+console.log(graph.shortestPaths.get(9)); // Infinity</code></pre>
 
         <h3><code>graph.calculateShortestPaths(source)</code></h3>
         <p>
@@ -216,6 +221,23 @@ graph.shortestPaths.get(9); // Infinity</code></pre>
             zero-weight edges. Calling it again with a different source resets state and
             recomputes.
         </p>
+
+        <h3>Result maps and outgoing edges</h3>
+        <p>
+            <code>nodeIDs</code> is the set of original node IDs. After a run, <code>hops</code>
+            records edge counts for completed paths, and <code>preds</code> records predecessor IDs
+            for nodes with a predecessor. <code>getEdges(id)</code> returns outgoing <code>[to, weight]</code>
+            pairs, or an empty array for a node without outgoing edges or an unknown ID.
+        </p>
+<pre><code>import { BMSSP } from "bmssp";
+
+const g = new BMSSP([[0, 1, 2], [1, 2, 3]]);
+g.calculateShortestPaths(0);
+console.log([...g.nodeIDs]); // [0, 1, 2]
+console.log(g.shortestPaths.get(2)); // 5
+console.log(g.hops.get(2), g.preds.get(2)); // 2 1
+console.log(g.getEdges(1)); // [[2, 3]]
+console.log(g.reconstructPath(2)); // [0, 1, 2]</code></pre>
 
         <h3><code>graph.calculateShortestPathsFrom(sources, { bound })</code></h3>
         <p>
@@ -231,22 +253,32 @@ graph.shortestPaths.get(9); // Infinity</code></pre>
             distance <em>&lt; B</em> — is exposed; BMSSP's above-<em>B</em> over-estimates are
             pruned to <code>Infinity</code>. <code>bound</code> defaults to <code>Infinity</code>.
         </p>
-<pre><code>const g = new BMSSP([[0, 1, 2], [1, 2, 3], [5, 2, 1]]);
+<pre><code>import { BMSSP } from "bmssp";
 
-g.calculateShortestPathsFrom([0, 5]);          // nearest of two sources
-g.shortestPaths.get(2);                         // 1  (via 5 -> 2)
+const g = new BMSSP([[0, 1, 2], [1, 2, 3], [5, 2, 1]]);
 
-g.calculateShortestPathsFrom([0], { bound: 4 }); // bounded
-g.shortestPaths.get(2);                         // Infinity  (distance 5 ≥ 4)</code></pre>
+g.calculateShortestPathsFrom([0, 5]);
+console.log(g.shortestPaths.get(2)); // 1 (via 5 -&gt; 2)
+
+g.calculateShortestPathsFrom([0], { bound: 4 });
+console.log(g.shortestPaths.get(2)); // Infinity (distance 5 ≥ 4)</code></pre>
 
         <div class="note">
             <strong>Advanced:</strong> <code>graph.bmssp(l, B, S)</code> is the low-level
             bounded multi-source primitive that <code>calculateShortestPathsFrom</code> wraps.
             It works in composite <code>[length, hops, id]</code> key space and returns
             <code>{ bound, boundKey, vertices }</code> (the paper's <em>B′</em>, its key, and
-            the completed set <em>U</em>). Most callers want
+            the completed set <em>U</em>). A call can return a smaller boundary when it reaches
+            its work limit. Most callers want
             <code>calculateShortestPathsFrom</code> instead.
         </div>
+<pre><code>import { BMSSP } from "bmssp";
+
+const g = new BMSSP([[0, 1, 2]]);
+g.shortestPaths.set(0, 0); // Seed the complete source before calling the primitive.
+const result = g.bmssp(0, 3, new Set([0]));
+console.log(result.bound); // 2 (the next candidate distance)
+console.log([...result.vertices]); // [0]</code></pre>
 
         <h3><code>graph.reconstructPath(target)</code></h3>
         <p>
@@ -263,6 +295,12 @@ g.shortestPaths.get(2);                         // Infinity  (distance 5 ≥ 4)<
             array, a <code>Set</code> of node IDs, and a source; returns a
             <code>Map&lt;nodeId, distance&gt;</code> (<code>Infinity</code> if unreachable).
         </p>
+<pre><code>import { dijkstra } from "bmssp";
+
+const edges = [[0, 1, 2], [1, 2, 3]];
+const distances = dijkstra(edges, new Set([0, 1, 2, 9]), 0);
+console.log(distances.get(2)); // 5
+console.log(distances.get(9)); // Infinity</code></pre>
 
         <h3><code>constantDegreeTransform(graph)</code></h3>
         <p>
@@ -282,7 +320,9 @@ const t = constantDegreeTransform([
 
 const g = new BMSSP(t.edges);              // in/out-degree ≤ 2 everywhere
 g.calculateShortestPaths(t.sourceCopy(0)); // start from a copy of node 0
-t.collapse(g.shortestPaths);               // Map(3) { 0 => 0, 1 => 50, 2 => 25 }</code></pre>
+const originalDistances = t.collapse(g.shortestPaths);
+console.log(originalDistances.get(1)); // 50
+console.log(t.originalOf.get(t.copiesOf.get(2)[0])); // 2</code></pre>
 
         <div class="note">
             Algorithm internals — the Lemma 3.3 block list, the indexed min-heap,
