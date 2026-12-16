@@ -1,12 +1,12 @@
 # 06 — Milestones Roadmap
 
-<!-- SYNCED-FROM-GITHUB: 2026-12-08 (Phase C of #215, branch issue-215-dense-node-index,
-     based on main 239fdc3813e0017874a5735cacc9c11fd2dc36a3). Milestones 1.0.0–3.0.0 are
-     CLOSED + RELEASED. Open milestones: 3.1.0 (#215/#216/#217), 3.2.0 (#218–#220),
-     3.3.0 (#221–#223), 4.0.0 (#224). #215 is recorded as done-pending-merge. 3.1.0 stays
-     open because #216/#217 remain. -->
+<!-- SYNCED-FROM-GITHUB: 2026-12-13 (Phase C of #216, branch issue-216-repeated-reset,
+     based on main 7195a50556665ea0b17d7525f6be418a53ef275f). Milestones 1.0.0–3.0.0 are
+     CLOSED + RELEASED. Open milestones: 3.1.0 (#216/#217), 3.2.0 (#218–#220),
+     3.3.0 (#221–#223), 4.0.0 (#224). #216 is recorded as done-pending-merge. 3.1.0 stays
+     open because #217 remains. -->
 <!-- Current package version: 3.0.0; latest release/tag is 3.0.0 (published 2026-07-22),
-     and the tag matches package.json. #215 is a mid-3.1.0 performance optimization, not a
+     and the tag matches package.json. #216 is a mid-3.1.0 performance optimization, not a
      bug fix or milestone closer, so this branch makes no version bump and creates no tag
      or release. -->
 <!-- Release-discussion convention (user-directed 2026-07-21): every GitHub Release also
@@ -47,12 +47,11 @@ it runs the same Phase C reconciliation directly on `main`.
 
 ## 📋 Roadmap proposals (pending owner approval)
 
-**For #215 (mid-3.1.0) — proposals for later owner review:**
+**For #216 (mid-3.1.0) — proposals for later owner review:**
 
-1. **Clarify 3.1.0 sequencing on #216 and #217.** Note that #216 (repeated-run reset) is
-   technically independent of #215 but is the next recommended performance target; ask #217
-   to declare its exact post-#215 benchmark baseline and whether #216 is included. Do not close
-   milestone 3.1.0 after #215: #216 and #217 remain open.
+1. **Benchmark #217 against the merged #216 reset.** Separate connected and
+   small-component cases; report one-shot cost as well as repeated queries. Keep
+   3.1.0 open for #217.
 2. **Clarify #220's documentation-generation acceptance.** Make TypeDoc/reference generation
    explicitly optional or dependent on #218 (.d.ts); the current `static.yml` deploys `docs/`
    but does not generate API docs. Keep 3.2.0 and the current issue assignments unchanged.
@@ -145,9 +144,9 @@ executed 2026-07-17.)_
 
 ## Project history and current reconciliation
 
-- **Latest reconciliation (2026-12-08):** package version and latest tag/release are both
-  `3.0.0`; #215 is recorded as done-pending-merge, with no version bump. Open milestones are
-  3.1.0 (#215/#216/#217), 3.2.0 (#218–#220),
+- **Latest reconciliation (2026-12-13):** package version and latest tag/release are both
+  `3.0.0`; #216 is recorded as done-pending-merge, with no version bump. Open milestones are
+  3.1.0 (#216/#217), 3.2.0 (#218–#220),
   3.3.0 (#221–#223), and 4.0.0 (#224); see the detailed tables below.
 - **Milestone `1.0.0`:** **closed on GitHub** — all 11 issues done. The algorithm is
   functional end-to-end.
@@ -338,7 +337,7 @@ executed 2026-07-17.)_
   `docs/index.html` + `README` note the removal. Suite 238 (237 + 1 XL skip), lint clean.
   **major → 3.0.0** (`npm version major`). The milestone closed and release tag/package
   3.0.0 shipped 2026-07-22; the deferred dense-ID sort fast path became #215 in 3.1.0.
-- **#215 done-pending-merge (mid-3.1.0, no bump):** `buildIndex` detects
+- **#215 merged in #275 (mid-3.1.0, no bump):** `buildIndex` detects
   exactly the dense `0..n-1` ID set in O(n), builds identity `ids`/`indexOf`, and keeps the
   numeric-sort fallback for all other ID sets. It preserves CSR construction, ascending-ID
   indices, public behavior, and canonical `[length, hops, id]` labels. Dense A/B at n=100k,
@@ -466,17 +465,15 @@ major version.
 ## Milestone `3.1.0` (milestone #6) — performance — OPEN
 
 Post-3.0.0 non-breaking engine/construction speedups, profiled and measured. Build order:
-complete #215 in this branch, then target #216; #216 is technically independent, but placing
-it next gives the profiling pass #217 a declared repeated-query baseline. #217 must state
-whether #216 is included in its post-#215 comparison.
+#215 merged in #275. After #216 merges, profile #217 against that baseline.
 
 | # | Issue | Labels | Notes |
 |---|---|---|---|
-| 215 | Skip the id sort in `buildIndex` for already-dense (`0..n-1`) inputs | enhancement · help wanted | ✅ done-pending-merge; issue #215 remains open and 3.1.0 remains open. O(n) identity-index fast path; numeric-sort fallback retained; dense and gapped A/B measured; no bump (mid-milestone, non-bugfix) |
-| 216 | Fast per-run reset for repeated SSSP queries | enhancement · help wanted | OPEN; reduce repeated-query reset and public-Map churn while preserving fresh-run semantics; no formal dependency on #215 |
+| 215 | Skip the id sort in `buildIndex` for already-dense (`0..n-1`) inputs | enhancement · help wanted | ✅ merged in #275. O(n) identity-index fast path; numeric-sort fallback retained; dense and gapped A/B measured; no bump (mid-milestone, non-bugfix) |
+| 216 | Fast per-run reset for repeated SSSP queries | enhancement · help wanted | ✅ done-pending-merge; skip redundant Infinity writes after sparse runs, preserving fresh-run semantics |
 | 217 | Profile-guided constant-factor pass (BlockList + relaxation), post-#212 | enhancement · help wanted | OPEN; profile first and retain A/B, oracle/fuzz/determinism, and comparison-count evidence; declare whether #216 is in the baseline |
 
-The milestone remains open after #215 because #216 and #217 are still open. No milestone
+The milestone remains open after #216 because #217 remains. No milestone
 closure or re-scoping is proposed here.
 
 ## Milestone `3.2.0` (milestone #7) — developer experience & interop — OPEN

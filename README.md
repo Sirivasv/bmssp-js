@@ -44,6 +44,7 @@ completed building blocks have been shipped, tested, and released individually:
 | Public API stabilization + 1.0→2.0 migration note ([#173](https://github.com/Sirivasv/bmssp-js/issues/173)) | `MIGRATION.md` + `docs/index.html` + contract test | ✅ done — **2.0.0** |
 | Direct-CSR construction: build the index/CSR straight from the input, ~½ the construction time ([#212](https://github.com/Sirivasv/bmssp-js/issues/212)) | `BMSSP` constructor | ✅ done — **3.0.0** |
 | Dense-ID construction fast path: skip sorting exact `0..n-1` IDs, keep sorted fallback for other IDs ([#215](https://github.com/Sirivasv/bmssp-js/issues/215)) | `buildIndex()` + `test/graph.test.mjs` | ✅ implemented; no version bump (mid-3.1.0 optimization) |
+| Repeated queries: avoid rewriting unchanged unreachable distances ([#216](https://github.com/Sirivasv/bmssp-js/issues/216)) | `initializeShortestPaths()` + `test/repeatedReset.test.mjs` | ✅ implemented; reset remains O(n) |
 
 > **Honest note:** the paper's win is asymptotic, and this repo optimizes for correctness
 > and readability first — but the constant factors have come down a lot. Measured
@@ -119,6 +120,21 @@ console.log(graph.reconstructPath(1)); // [0, 1]
 
 `reconstructPath(target)` uses the latest `calculateShortestPaths()` run. It returns `[]`
 when the target is unreachable (or before any run) and throws for a node outside the graph.
+
+Reuse the instance for multiple queries on the same graph. Each query resets the
+existing result Maps in place, so copy any result you want to keep:
+
+```javascript
+import { BMSSP } from "bmssp";
+
+const graph = new BMSSP([[0, 1, 1]]);
+graph.calculateShortestPaths(0);
+
+const fromZero = new Map(graph.shortestPaths);
+graph.calculateShortestPaths(1);
+console.log(fromZero.get(0)); // 0
+console.log(graph.shortestPaths.get(0)); // Infinity
+```
 
 A reference `dijkstra` implementation is also exported. See the `examples/` directory for
 more, or the [public API reference](https://sirivasv.github.io/bmssp-js/) for the complete
@@ -280,7 +296,7 @@ graphs in a few seconds), and set `FUZZ_XL=1` for an additional 2-million-node r
 | `1.2.0` | Performance & ergonomics — exact Lemma 3.3 asymptotics, BMSSP-vs-Dijkstra benchmarks, cliff investigation, relaxation micro-optimizations | ✅ done |
 | `2.0.0` | API generalization — dense-index engine, typed/flexible inputs, public multi-source/bounded entry point, and public-API stabilization (migration note + locked surface) | ✅ done |
 | `3.0.0` | Performance — direct-CSR construction (#212) | ✅ released 2026-07-22 |
-| `3.1.0` | Performance — dense-ID fast path (#215), repeated-run reset (#216), profiling pass (#217) | Open; #215 fast path implemented, #216–#217 remain |
+| `3.1.0` | Performance — dense-ID fast path (#215), repeated-run reset (#216), profiling pass (#217) | Open; #215 and #216 implemented, #217 remains |
 | `3.2.0` | Developer experience & interop — TypeScript declarations (#218), browser/bundler usability (#219), API reference (#220) | Open |
 | `3.3.0` | Algorithm features — richer multi-source result (#221), k-shortest paths (#222), one-to-many/all-pairs wrapper (#223) | Open |
 | `4.0.0` | API evolution / engine encapsulation (#224) | Open |

@@ -1,6 +1,7 @@
 # 07 — Glossary
 
-<!-- Updated on: 2026-12-08 (#215: buildIndex(edges) skips numeric sorting for exact dense
+<!-- Updated on: 2026-12-13 (#216: repeated-query reset).
+     Previous update 2026-12-08 (#215: buildIndex(edges) skips numeric sorting for exact dense
      zero-based IDs via an O(n) membership check and identity ids/indexOf maps; all other ID
      sets retain the numeric-sort fallback; construction-only, no label/API change, no bump.
      Previous update 2026-07-22 (#212 PR: direct-CSR construction — removed the public
@@ -262,6 +263,8 @@ Quick lookup for the symbols and terms used across the paper, the notes, and the
   `bmsspIndex(l-1, Bi, Si)` with band-routed relaxation. `calculateShortestPaths(start)`
   sets `labels.dist[startIdx] = 0` and calls `bmsspIndex(topLevel, toBound(∞), {startIdx})`
   directly (skipping the id-translation wrapper), then `syncLabelsOut`.
+- **`initializeShortestPaths()`** (#216) — in-place O(n) reset. When few vertices
+  were reached, skip redundant writes of Infinity for matching public Map entries.
 - **`syncLabelsIn()` / `syncLabelsOut()`** (#205) — the public↔engine label bridge.
   `syncLabelsIn` fills the typed arrays from `this.shortestPaths` (seeded distances only —
   sources are hop-0 roots) before a public `bmssp()` call; `syncLabelsOut` mirrors the

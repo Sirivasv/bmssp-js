@@ -1,17 +1,9 @@
 # 05 — Codebase Map (current state)
 
-<!-- BOOKMARK-COMMIT: 239fdc3813e0017874a5735cacc9c11fd2dc36a3 -->
-<!-- PENDING-PR-BRANCH: issue-215-dense-node-index -->
-<!-- Last validated: 2026-12-08 (Phase C of #215, branch issue-215-dense-node-index,
-     based on main 239fdc3813e0017874a5735cacc9c11fd2dc36a3). This branch adds the #215
-     dense-ID fast path in buildIndex: an O(n) check recognizes exactly 0..n-1 and builds
-     ids/indexOf directly; all other ID sets retain the ascending numeric-sort fallback.
-     CSR layout, label semantics, public API, and [length,hops,id] tie-breaking are unchanged.
-     A/B (Node v24.22.1, 20 warmups, 15 alternating samples, n=100k/m=300k): dense
-     buildIndex 123.86→94.58 ms; full construction 174.28→155.91 ms; gapped full
-     construction 197.30→192.20 ms. This is a mid-3.1.0 performance issue, not a bug fix
-     or milestone closer, so package version remains 3.0.0. Describes the branch's
-     post-merge tree; markers fast-path the next session's Phase A. -->
+<!-- BOOKMARK-COMMIT: 7195a50556665ea0b17d7525f6be418a53ef275f -->
+<!-- PENDING-PR-BRANCH: issue-216-repeated-reset -->
+<!-- Last validated: 2026-12-13 (Phase C of #216). Based on the #215 merge, PR #275.
+     Reset skips redundant Infinity writes on sparse runs. No API or version change. -->
 
 
 Snapshot of what exists in `bmssp-js` today, so you know what to build on vs. what's missing.
@@ -90,6 +82,7 @@ test/
   edgeCases.test.mjs      # #162: 9 deterministic disconnection fixtures — isolated/sink sources, many components, source switching
   tieBreak.test.mjs       # #163: 16 tests — key order, canonical relaxEdge, edge-order determinism, strict Lemma 3.1, lex-oracle hops/preds
   constantDegree.test.mjs # #164: 11 tests — degree ≤ 2 on hand + seeded shapes (incl. star hub), distance preservation via oracle, BMSSP-on-transform, determinism, empty/validation
+  repeatedReset.test.mjs  # #216: 3 tests — Map writes, fresh-run equivalence, external mutation
   graph.test.mjs          # #172/#215: 23 tests — Graph builder (chain/idempotent/copies/eager validation), adjacency Map/object inputs, object-key coercion, isolated vertices (empty & null neighbor lists, declared, as source), cross-shape oracle equivalence (seeded 2k), unrecognized-input + malformed-adjacency throws; #215 dense identity + gapped/fractional/negative sorted-fallback cases
   pathReconstruction.test.mjs # #169: 3 public-API tests — Dijkstra path oracle, unreachable/pre-run/source switching, target validation
   multiSource.test.mjs     # #171: 19 tests — calculateShortestPathsFrom: single-source equivalence, nearest-of-many + custom-d0 multi-source oracle, bounded pruning, all input shapes, reconstructPath/state-reset integration, validation
@@ -217,7 +210,13 @@ clean A/B vs `main` 2.0.0). Test/bench code that fed the removed fields to the D
 rebuilds them from `getEdges` via `edgesOf` (`test/helpers.mjs`) / `adjacencyOf`
 (`benchmarks/bench-util.mjs`); `test/publicApi.test.mjs` pins the two fields as **removed**.
 
-**Dense-ID index fast path (#215, this branch).** `buildIndex(edges)` still assigns every
+**Repeated-query reset (#216).** With equal key counts and fewer than half the
+vertices reached (estimated by `hops.size`), walk `shortestPaths` entries and `nodeIDs`
+in parallel. Skip only a matching ID already at Infinity. Reordered or replaced keys
+cannot suppress a required write. Construction, size mismatches and dense runs use
+the direct write loop. All label arrays and tie-break Maps still reset in place.
+
+**Dense-ID index fast path (#215).** `buildIndex(edges)` still assigns every
 index in ascending numeric ID order. For `n > 0`, `hasDenseNodeIDs(n)` first checks that IDs
 `0` and `n-1` exist, then scans the node-ID set once and rejects any non-integer or out-of-range
 ID. With exactly `n` distinct IDs, those conditions prove the set is `0..n-1`; `n = 0` is
@@ -365,6 +364,12 @@ from n = 10k to 2M** (4 only in n ∈ (2^18, ~376k]) — scale tests buy volume/
 pressure, not recursion depth. The latest default `npm test` run (including coverage) took
 ~30 s. On 2026-12-08, separate runs with `FUZZ_ROUNDS=25` and `FUZZ_XL=1` passed,
 including the 2M-node oracle case.
+
+**#216 query A/B (Node v24.24.0, baseline 7195a50, 2026-12-13).** On 2,500 disjoint
+directed 10-cycles of unit weight, 1,000 successive queries on one instance (source
+`97 * i % 25000`, zero-based) took 586.65 → 293.60 ms median over seven alternating
+pairs after eight warmups. Construction plus one query took 7.23 → 6.94 ms median
+over 61 pairs. These are local timings for small reachable sets, not a general speedup.
 
 **#215 construction A/B (Node v24.22.1; 20 warmups, 15 alternating samples; 2026-12-08):**
 on a dense-ID graph with n = 100k and m = 300k, `buildIndex` improved from 123.86 to
@@ -757,7 +762,7 @@ every accepted shape. See §"Flexible inputs (#172)" for the per-shape contract.
   (identical maps incl. Infinity → 0; wrong/missing entries counted); `runScenarioBenchmark`
   and `runComparisonCountBenchmark` on tiny injected scenarios return the expected columns
   with **zero mismatches**.
-- Current suite: **243 tests — 242 passing + 1 XL skipped by default** (#215 adds five dense-index mapping/fallback and oracle regressions; #212 added a
+- Current suite: **246 tests — 245 passing + 1 XL skipped by default** (#216 adds three reset tests; #215 adds five dense-index mapping/fallback and oracle regressions; #212 added a
   contract test pinning `graph`/`adjacency` as removed, taking `publicApi.test.mjs` to 10;
   #171 the 19-test `multiSource.test.mjs`; #172/#215 the 23-test `graph.test.mjs`; `bmssp.mjs`,
   `index.mjs`, `graph.mjs` and `test/helpers.mjs` at 100%),
@@ -824,7 +829,8 @@ BMSSP-vs-Dijkstra head-to-head itself:
 | Public multi-source / bounded entrypoint (`calculateShortestPathsFrom`) | `src/bmssp.mjs` + `test/multiSource.test.mjs` | #171 | ✅ merged (PR #209, no bump — mid-2.0.0) |
 | Public-API stabilization + 1.0→2.0 migration note | `src/bmssp.mjs` (JSDoc) + `MIGRATION.md` + `docs/index.html` + `examples/` + `test/publicApi.test.mjs` | #173 | ✅ merged (PR #210, **major → 2.0.0**, released 2026-07-21 — milestone-closing) |
 | Direct-CSR construction: build index/CSR from the input, remove public `graph`/`adjacency` | `src/bmssp.mjs` (constructor/buildIndex/getEdges) + `test/helpers.mjs` + `benchmarks/bench-util.mjs` + test/docs migration | #212 | ✅ merged (PR #213, **major → 3.0.0**, released 2026-07-22; milestone closed) |
-| Skip ID sorting for dense `0..n-1` inputs, retaining sorted fallback | `src/bmssp.mjs` (`hasDenseNodeIDs`, `buildDenseIdIndex`, `buildSortedIdIndex`) + `test/graph.test.mjs` | #215 | ✅ done-pending-merge; mid-3.1.0, no version bump |
+| Skip ID sorting for dense `0..n-1` inputs, retaining sorted fallback | `src/bmssp.mjs` (`hasDenseNodeIDs`, `buildDenseIdIndex`, `buildSortedIdIndex`) + `test/graph.test.mjs` | #215 | ✅ merged in #275 |
+| Skip redundant Infinity writes for repeated queries | `src/bmssp.mjs` + `test/repeatedReset.test.mjs` | #216 | ✅ done-pending-merge; no version bump |
 
 Milestones `1.0.0`–`3.0.0` are **closed and released**; `3.0.0` shipped 2026-07-22 after
 PR #213 merged the milestone-closing #212 direct-CSR construction and removed the public
