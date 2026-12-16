@@ -220,8 +220,20 @@ class BMSSP {
   // Method to initialize the shortest paths map, its #163 tie-break mirror
   // maps, and the #205 engine arrays behind them
   initializeShortestPaths() {
-    for (let nodeId of this.nodeIDs) {
-      this.shortestPaths.set(nodeId, Infinity);
+    // #216: A partial run leaves most distances at Infinity. Scan the Map
+    // in insertion order instead of hashing and rewriting every vertex.
+    // Public callers can seed or even reorder keys, so skip a write only
+    // when the corresponding graph ID and its distance both match.
+    // If most vertices were reached, prefer the direct write loop.
+    const paths = this.shortestPaths;
+    if (paths.size === this.nodeIDs.size && this.hops.size < paths.size / 2) {
+      const entries = paths.entries();
+      for (const id of this.nodeIDs) {
+        const [key, distance] = entries.next().value;
+        if (key !== id || distance !== Infinity) paths.set(id, Infinity);
+      }
+    } else {
+      for (const id of this.nodeIDs) paths.set(id, Infinity);
     }
     this.hops.clear();
     this.preds.clear();
