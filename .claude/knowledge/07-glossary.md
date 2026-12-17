@@ -85,6 +85,13 @@ Quick lookup for the symbols and terms used across the paper, the notes, and the
 
 - **Public API reference** — `docs/index.html` describes the supported exports and members and gives standalone examples. GitHub Pages publishes the static page.
 
+- **Optional multi-source result** — `returnResult: true` returns `{ bound, vertices }`.
+  `bound` is the scalar BMSSP boundary and `vertices` contains completed original node IDs.
+
+- **TypeScript entry** — `index.d.ts` declares the package's supported classes and functions. `test/publicTypes.mts` checks the typed public surface.
+
+- **Browser import map** — `examples/browser.html` maps the bare `bmssp` specifier to the local ESM entry for native browser execution.
+
 - **Constructor input contract (#165)** — `new BMSSP(inputGraph)` requires an array of exact
   `[from, to, weight]` arrays. Both node IDs and the weight must be finite numbers, and the
   weight must be non-negative; failures identify the offending edge index. `[]` remains a

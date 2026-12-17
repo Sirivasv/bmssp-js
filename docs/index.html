@@ -239,7 +239,7 @@ console.log(g.hops.get(2), g.preds.get(2)); // 2 1
 console.log(g.getEdges(1)); // [[2, 3]]
 console.log(g.reconstructPath(2)); // [0, 1, 2]</code></pre>
 
-        <h3><code>graph.calculateShortestPathsFrom(sources, { bound })</code></h3>
+        <h3><code>graph.calculateShortestPathsFrom(sources, { bound, returnResult })</code></h3>
         <p>
             The paper's multi-source, bounded generalization as public API: runs from a
             <strong>set</strong> of sources, each with an initial distance, optionally under a
@@ -252,6 +252,8 @@ console.log(g.reconstructPath(2)); // [0, 1, 2]</code></pre>
             <strong>finite</strong> <code>bound</code>, only the completed set — vertices with
             distance <em>&lt; B</em> — is exposed; BMSSP's above-<em>B</em> over-estimates are
             pruned to <code>Infinity</code>. <code>bound</code> defaults to <code>Infinity</code>.
+            Pass <code>returnResult: true</code> to also receive the numeric boundary and a set
+            of completed vertex IDs. Otherwise the method returns <code>undefined</code>.
         </p>
 <pre><code>import { BMSSP } from "bmssp";
 
@@ -260,7 +262,9 @@ const g = new BMSSP([[0, 1, 2], [1, 2, 3], [5, 2, 1]]);
 g.calculateShortestPathsFrom([0, 5]);
 console.log(g.shortestPaths.get(2)); // 1 (via 5 -&gt; 2)
 
-g.calculateShortestPathsFrom([0], { bound: 4 });
+const result = g.calculateShortestPathsFrom([0], { bound: 4, returnResult: true });
+console.log(result.bound); // 4
+console.log([...result.vertices].sort((a, b) =&gt; a - b)); // [0, 1]
 console.log(g.shortestPaths.get(2)); // Infinity (distance 5 ≥ 4)</code></pre>
 
         <div class="note">
