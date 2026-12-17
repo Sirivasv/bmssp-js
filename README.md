@@ -100,6 +100,8 @@ npm install bmssp
 
 TypeScript can import the same four exports from `bmssp`. The package includes declarations for the supported public API.
 
+The [browser example](examples/README.md#running-in-a-browser) runs with native ES modules and includes an esbuild verification.
+
 ## Usage
 
 The package is ESM-only (`.mjs`). Graphs are arrays of `[from, to, weight]` edges with

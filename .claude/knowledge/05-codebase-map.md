@@ -1,8 +1,8 @@
 # 05 — Codebase Map (current state)
 
-<!-- BOOKMARK-COMMIT: 5557aa21d929503a85b57ab6cd7e5b32a74a4968 -->
+<!-- BOOKMARK-COMMIT: c0e08f902afb11c169d30960da498ea17da8f657 -->
 <!-- PENDING-PR-BRANCH: feat/issue-218 -->
-<!-- Last validated: 2026-12-17 against main 5557aa2 and issue #218 changes. Package types and the public type check were verified against the current entry point. -->
+<!-- Last validated: 2026-12-17 against main c0e08f9 and issue #218 changes. Package types and the public type check were verified against the current entry point. -->
 
 
 Snapshot of what exists in `bmssp-js` today, so you know what to build on vs. what's missing.
@@ -51,6 +51,8 @@ feature branch name. Step 2 above then fast-paths the post-merge session start.
 ## Layout
 
 `index.d.ts` describes the supported `bmssp` entry. `npm run test:types` checks package-name imports and rejects internal engine members.
+
+`examples/browser.html` imports `browser.mjs` as native ESM. The gallery documents an esbuild smoke check for the same example.
 
 ```
 index.mjs                 # re-exports { BMSSP }, { dijkstra }, { constantDegreeTransform }

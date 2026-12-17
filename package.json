@@ -28,6 +28,7 @@
   "license": "MPL-2.0",
   "author": "Saul Ivan Rivas Vega",
   "type": "module",
+  "sideEffects": false,
   "directories": {
     "doc": "docs"
   },
