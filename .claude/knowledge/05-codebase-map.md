@@ -1,9 +1,8 @@
 # 05 — Codebase Map (current state)
 
-<!-- BOOKMARK-COMMIT: 7195a50556665ea0b17d7525f6be418a53ef275f -->
-<!-- PENDING-PR-BRANCH: issue-216-repeated-reset -->
-<!-- Last validated: 2026-12-13 (Phase C of #216). Based on the #215 merge, PR #275.
-     Reset skips redundant Infinity writes on sparse runs. No API or version change. -->
+<!-- BOOKMARK-COMMIT: 5557aa21d929503a85b57ab6cd7e5b32a74a4968 -->
+<!-- PENDING-PR-BRANCH: docs/issue-219 -->
+<!-- Last validated: 2026-12-17 against main 5557aa2 and issue #219 changes. The native ESM example and the esbuild example were verified in Chromium. -->
 
 
 Snapshot of what exists in `bmssp-js` today, so you know what to build on vs. what's missing.
@@ -50,6 +49,8 @@ the branch is based on (`git merge-base main HEAD`), and set `PENDING-PR-BRANCH`
 feature branch name. Step 2 above then fast-paths the post-merge session start.
 
 ## Layout
+
+`examples/browser.html` imports `browser.mjs` as native ESM. The gallery documents an esbuild smoke check for the same example.
 
 ```
 index.mjs                 # re-exports { BMSSP }, { dijkstra }, { constantDegreeTransform }

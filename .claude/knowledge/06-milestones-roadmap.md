@@ -486,7 +486,7 @@ browser/package validation track.
 | # | Issue | Labels | Notes |
 |---|---|---|---|
 | 218 | Ship TypeScript type declarations (`.d.ts`) for the public surface | documentation · enhancement · help wanted | OPEN; types must match the locked public API and be checked in CI |
-| 219 | Browser/bundler usability — verify tree-shakeable ESM + add a browser example | enhancement · help wanted | OPEN; prove browser and bundler behavior, add runnable example |
+| 219 | Browser/bundler usability — verify tree-shakeable ESM + add a browser example | enhancement · help wanted | Ready for review. The native module example and esbuild bundle returned the same path in Chromium. |
 | 220 | API reference site polish — cover every public member with runnable snippets | documentation · help wanted | OPEN; clarify whether TypeDoc generation is optional and dependent on #218; `static.yml` deploys but does not generate docs |
 
 ## Milestone `3.3.0` (milestone #8) — algorithm features — OPEN

@@ -98,6 +98,8 @@ clarity.
 npm install bmssp
 ```
 
+The [browser example](examples/README.md#running-in-a-browser) runs with native ES modules and includes an esbuild verification.
+
 ## Usage
 
 The package is ESM-only (`.mjs`). Graphs are arrays of `[from, to, weight]` edges with

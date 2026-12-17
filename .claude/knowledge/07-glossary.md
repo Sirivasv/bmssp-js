@@ -83,6 +83,8 @@ Quick lookup for the symbols and terms used across the paper, the notes, and the
 
 ## Code / repo terms
 
+- **Browser import map** — `examples/browser.html` maps the bare `bmssp` specifier to the local ESM entry for native browser execution.
+
 - **Constructor input contract (#165)** — `new BMSSP(inputGraph)` requires an array of exact
   `[from, to, weight]` arrays. Both node IDs and the weight must be finite numbers, and the
   weight must be non-negative; failures identify the offending edge index. `[]` remains a
