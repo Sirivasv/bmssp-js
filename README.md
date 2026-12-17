@@ -98,6 +98,8 @@ clarity.
 npm install bmssp
 ```
 
+TypeScript can import the same four exports from `bmssp`. The package includes declarations for the supported public API.
+
 The [browser example](examples/README.md#running-in-a-browser) runs with native ES modules and includes an esbuild verification.
 
 ## Usage
