@@ -98,6 +98,8 @@ clarity.
 npm install bmssp
 ```
 
+TypeScript can import the same four exports from `bmssp`. The package includes declarations for the supported public API.
+
 The [browser example](examples/README.md#running-in-a-browser) runs with native ES modules and includes an esbuild verification.
 
 ## Usage
@@ -206,12 +208,24 @@ console.log(g.shortestPaths.get(2)); // 5  (via 0 -> 1 -> 2; 5's head start no l
 g.calculateShortestPathsFrom([0], { bound: 4 });
 console.log(g.shortestPaths.get(1)); // 2
 console.log(g.shortestPaths.get(2)); // Infinity  (distance 5 is not < 4)
+
+// Ask for the numeric boundary and completed vertex IDs as well.
+const result = g.calculateShortestPathsFrom([0], {
+  bound: 4,
+  returnResult: true,
+});
+console.log(result.bound); // 4
+console.log(result.vertices); // Set(2) { 0, 1 }
 ```
 
 Sources accept a `Map<id, dist>`, an object `{ id: dist }`, an array of `[id, dist]` pairs, or
 a bare array of ids (each seeded at distance 0). Initial distances are treated as the sources'
 true (complete) distances — with the common all-zero seeding this is automatic. `bound`
 defaults to `Infinity` (unbounded).
+
+Pass `returnResult: true` to receive `{ bound, vertices }`. The return value holds the
+numeric boundary from BMSSP and a `Set` of completed original node IDs. The result maps
+are populated as usual.
 
 ### Optional: constant-degree transform
 
