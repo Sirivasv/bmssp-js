@@ -104,6 +104,8 @@ The [browser example](examples/README.md#running-in-a-browser) runs with native 
 
 ## Usage
 
+The [public API reference](https://sirivasv.github.io/bmssp-js/#public-api) includes standalone examples for the exported functions and supported members.
+
 The package is ESM-only (`.mjs`). Graphs are arrays of `[from, to, weight]` edges with
 finite numeric node IDs and finite, non-negative weights. The constructor rejects malformed
 edges with an error that identifies their array index; an empty edge array remains valid:
