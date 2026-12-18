@@ -1,8 +1,8 @@
 # 05 — Codebase Map (current state)
 
-<!-- BOOKMARK-COMMIT: c0e08f902afb11c169d30960da498ea17da8f657 -->
+<!-- BOOKMARK-COMMIT: 52b2b9bb98dcee47569bec87f928285359d85b47 -->
 <!-- PENDING-PR-BRANCH: docs/issue-220 -->
-<!-- Last validated: 2026-12-17 against main c0e08f9 and the static API reference changes for #220. -->
+<!-- Last validated: 2026-12-18 against main 52b2b9b and the static API reference changes for #220. -->
 
 
 Snapshot of what exists in `bmssp-js` today, so you know what to build on vs. what's missing.
