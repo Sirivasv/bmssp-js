@@ -340,6 +340,19 @@ knowledge base reads as plain documentation.
 
 <https://github.com/search?q=bmssp&type=repositories>
 
+## Independent distances from several sources
+
+Use `graph.distancesBySource([0, 1])` for separate distance maps or
+`graph.distancesBySource()` for all pairs in node insertion order.
+For example, on edges `[[0, 1, 2], [1, 2, 3]]`, the rows for 0 and 1
+give 5 and 3 respectively at node 2. Unreachable distances are Infinity.
+
+Each distinct source runs once in first-seen order. The last run remains
+available for path reconstruction. Empty input leaves state unchanged.
+Unknown sources fail before the first run. Snapshots use O(kV) space for
+k distinct sources and V vertices. For large graphs, process one source
+at a time with calculateShortestPaths to avoid storing the full matrix.
+
 ## License
 
 [MPL-2.0](LICENSE)

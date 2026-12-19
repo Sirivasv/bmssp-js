@@ -1,7 +1,7 @@
 # 05 — Codebase Map (current state)
 
-<!-- BOOKMARK-COMMIT: c0e08f902afb11c169d30960da498ea17da8f657 -->
-<!-- PENDING-PR-BRANCH: feat/issue-221 -->
+<!-- BOOKMARK-COMMIT: 52b2b9bb98dcee47569bec87f928285359d85b47 -->
+<!-- PENDING-PR-BRANCH: feat/distances-by-source-223 -->
 <!-- Last validated: 2026-12-17 against main c0e08f9 and issue #221 changes. The bounded and unbounded return cases were verified against the multi-source tests. -->
 
 
@@ -90,6 +90,7 @@ test/
   repeatedReset.test.mjs  # #216: 3 tests — Map writes, fresh-run equivalence, external mutation
   graph.test.mjs          # #172/#215: 23 tests — Graph builder (chain/idempotent/copies/eager validation), adjacency Map/object inputs, object-key coercion, isolated vertices (empty & null neighbor lists, declared, as source), cross-shape oracle equivalence (seeded 2k), unrecognized-input + malformed-adjacency throws; #215 dense identity + gapped/fractional/negative sorted-fallback cases
   pathReconstruction.test.mjs # #169: 3 public-API tests — Dijkstra path oracle, unreachable/pre-run/source switching, target validation
+  distances-by-source.test.mjs # #223: seeded oracle comparisons and snapshot isolation
   multiSource.test.mjs     # #171: 19 tests — calculateShortestPathsFrom: single-source equivalence, nearest-of-many + custom-d0 multi-source oracle, bounded pruning, all input shapes, reconstructPath/state-reset integration, validation
   publicApi.test.mjs       # #173: CONTRACT tests — pins the 4 exports + BMSSP/Graph supported members + constantDegreeTransform/dijkstra shapes; export/rename drift fails CI. #212: +1 test pinning graph/adjacency as REMOVED (10 total)
   helpers.mjs              # #212: shared test helper edgesOf(instance) — rebuilds a [from,to,weight][] edge array from the public getEdges() view (the removed this.graph), to feed the dijkstra oracle
@@ -178,6 +179,7 @@ class BMSSP {
                                    //      bmsspIndex, translate out → { bound, boundKey, vertices }
   bmsspIndex(l, boundKey, S)       // #43 + #205: Algorithm 3 recursion, entirely in dense-index
                                    //      space (S/U = indices, keys = [len,hops,index], CSR + labels)
+  distancesBySource(sources = this.nodeIDs) // #223: independent distance maps per source
   calculateShortestPaths(startNode)// #43: validates, sets labels.dist[startIdx] = 0, runs
                                    //      bmsspIndex(topLevel, ∞, {startIdx}), then syncLabelsOut
   normalizeSources(sources)        // #171: flexible sources → Map<id, initialDistance>
