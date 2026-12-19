@@ -7,6 +7,10 @@ new BMSSP(edges);
 new BMSSP(new Map([[0, [[1, 2]] as const]]));
 new BMSSP({ 0: [[1, 2]], 2: [] });
 engine.calculateShortestPaths(0);
+const rows: Map<number, Map<number, number>> = engine.distancesBySource([0, 1]);
+engine.distancesBySource();
+// @ts-expect-error sources must be numeric
+engine.distancesBySource(['bad']);
 const noResult: void = engine.calculateShortestPathsFrom([0, 1], { bound: 5 });
 const result = engine.calculateShortestPathsFrom([0, 1], { bound: 5, returnResult: true });
 const boundary: number = result.bound;
