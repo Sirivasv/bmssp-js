@@ -1,8 +1,8 @@
 # 05 — Codebase Map (current state)
 
-<!-- BOOKMARK-COMMIT: c0e08f902afb11c169d30960da498ea17da8f657 -->
-<!-- PENDING-PR-BRANCH: feat/issue-221 -->
-<!-- Last validated: 2026-12-17 against main c0e08f9 and issue #221 changes. The bounded and unbounded return cases were verified against the multi-source tests. -->
+<!-- BOOKMARK-COMMIT: 52b2b9bb98dcee47569bec87f928285359d85b47 -->
+<!-- PENDING-PR-BRANCH: docs/issue-220 -->
+<!-- Last validated: 2026-12-18 against main 52b2b9b and the static API reference changes for #220. -->
 
 
 Snapshot of what exists in `bmssp-js` today, so you know what to build on vs. what's missing.
@@ -124,9 +124,8 @@ examples/                 # standalone, copy-pasteable gallery — each file imp
   06-multi-source.mjs     #   #171 surface: calculateShortestPathsFrom — nearest-of-many, custom d0, bounded pruning
   run-all.mjs             #   runs all six in order (the Docker image's default CMD)
   README.md               #   gallery index + Docker run/override/mount recipes
-docs/index.html           # public-API reference (GitHub Pages via static.yml); since #173
-                          # documents all FOUR exports (BMSSP, Graph, dijkstra,
-                          # constantDegreeTransform) + calculateShortestPathsFrom + advanced bmssp
+docs/index.html           # public API reference (GitHub Pages via static.yml) with standalone
+                          # Node examples for the exports and supported class members (#220)
 MIGRATION.md              # #173: 1.0 → 2.0 migration note (no breaking changes; the locked
                           # public surface + what's now explicitly @internal), linked from README
 ```

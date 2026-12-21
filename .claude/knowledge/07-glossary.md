@@ -83,6 +83,8 @@ Quick lookup for the symbols and terms used across the paper, the notes, and the
 
 ## Code / repo terms
 
+- **Public API reference** — `docs/index.html` describes the supported exports and members and gives standalone examples. GitHub Pages publishes the static page.
+
 - **Optional multi-source result** — `returnResult: true` returns `{ bound, vertices }`.
   `bound` is the scalar BMSSP boundary and `vertices` contains completed original node IDs.
 
