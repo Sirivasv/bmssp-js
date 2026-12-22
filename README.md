@@ -45,6 +45,7 @@ completed building blocks have been shipped, tested, and released individually:
 | Direct-CSR construction: build the index/CSR straight from the input, ~½ the construction time ([#212](https://github.com/Sirivasv/bmssp-js/issues/212)) | `BMSSP` constructor | ✅ done — **3.0.0** |
 | Dense-ID construction fast path: skip sorting exact `0..n-1` IDs, keep sorted fallback for other IDs ([#215](https://github.com/Sirivasv/bmssp-js/issues/215)) | `buildIndex()` + `test/graph.test.mjs` | ✅ implemented; no version bump (mid-3.1.0 optimization) |
 | Repeated queries: avoid rewriting unchanged unreachable distances ([#216](https://github.com/Sirivasv/bmssp-js/issues/216)) | `initializeShortestPaths()` + `test/repeatedReset.test.mjs` | ✅ implemented; reset remains O(n) |
+| Small-threshold FindPivots: select pivots without constructing a forest at `k = 1` or `2` ([#217](https://github.com/Sirivasv/bmssp-js/issues/217)) | `src/findPivots.mjs` | implemented pending merge; benchmark addendum |
 
 > **Honest note:** the paper's win is asymptotic, and this repo optimizes for correctness
 > and readability first — but the constant factors have come down a lot. Measured
@@ -314,14 +315,15 @@ graphs in a few seconds), and set `FUZZ_XL=1` for an additional 2-million-node r
 | `1.2.0` | Performance & ergonomics — exact Lemma 3.3 asymptotics, BMSSP-vs-Dijkstra benchmarks, cliff investigation, relaxation micro-optimizations | ✅ done |
 | `2.0.0` | API generalization — dense-index engine, typed/flexible inputs, public multi-source/bounded entry point, and public-API stabilization (migration note + locked surface) | ✅ done |
 | `3.0.0` | Performance — direct-CSR construction (#212) | ✅ released 2026-07-22 |
-| `3.1.0` | Performance — dense-ID fast path (#215), repeated-run reset (#216), profiling pass (#217) | Open; #215 and #216 implemented, #217 remains |
+| `3.1.0` | Performance — dense-ID fast path (#215), repeated-run reset (#216), profiling pass (#217) | Open; #215/#216 merged, #217 implemented pending merge |
 | `3.2.0` | Developer experience & interop — TypeScript declarations (#218), browser/bundler usability (#219), API reference (#220) | Open |
 | `3.3.0` | Algorithm features — richer multi-source result (#221), k-shortest paths (#222), one-to-many/all-pairs wrapper (#223) | Open |
 | `4.0.0` | API evolution / engine encapsulation (#224) | Open |
 
-The current package version and latest release are `3.0.0`. The #215 dense-ID fast path
-preserves the numeric-sort fallback for all non-dense IDs and is a mid-3.1.0 optimization;
-it does not close the milestone or require a version bump. The detailed build order and
+This branch carries the milestone-closing `3.1.0` package version; the latest release remains
+`3.0.0` until the maintainer merges and releases. The #217
+[benchmark addendum](benchmarks/HEAD-TO-HEAD.md) records the measured performance and
+comparison-count results. The detailed build order and
 pending roadmap proposals are tracked in [`.claude/knowledge/06-milestones-roadmap.md`](.claude/knowledge/06-milestones-roadmap.md).
 
 ## Contributing (humans and AI agents welcome)
