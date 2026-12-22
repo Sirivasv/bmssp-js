@@ -130,6 +130,49 @@ describe("findPivots relaxation semantics", () => {
 });
 
 describe("findPivots forest case (pivots root large tight trees)", () => {
+  test("k = 1 keeps every source when no relaxation is below B", () => {
+    const g = setup(
+      [
+        [0, 1, 5],
+        [4, 5, 5],
+      ],
+      { 0: 0, 4: 0 },
+    );
+    const sources = idxSet(g, [4, 0]);
+    const result = findPivots(5, sources, g.labels, g.csr, 1);
+    expect([...result.pivots]).toEqual([...sources]);
+    expect([...result.W]).toEqual([...sources]);
+    // The returned sets must not alias each other or the caller's set.
+    result.pivots.clear();
+    expect(result.W).toEqual(sources);
+    expect(sources.size).toBe(2);
+  });
+
+  test("k = 2 keeps only roots with a non-source child, in source order", () => {
+    const g = setup(
+      [
+        [0, 1, 1],
+        [4, 5, 1],
+        [8, 0, 0],
+      ],
+      { 0: 0, 4: 0, 8: 0 },
+    );
+    // The complete source 0 already has a canonical predecessor in S,
+    // but as a source root it must not count as a child of source 8.
+    g.labels.preds[g.indexOf.get(0)] = g.indexOf.get(8);
+    g.labels.hops[g.indexOf.get(0)] = 1;
+    // |W| = 5 stays below the early-exit cap 2 * |S| = 6.
+    const result = findPivots(
+      Infinity,
+      idxSet(g, [8, 4, 0]),
+      g.labels,
+      g.csr,
+      2,
+    );
+    expect([...idsOf(g, result.W)]).toEqual([8, 4, 0, 5, 1]);
+    expect([...idsOf(g, result.pivots)]).toEqual([4, 0]);
+  });
+
   test("a chain exactly k long makes the source a pivot", () => {
     const edges = [
       [0, 1, 1],
