@@ -1,6 +1,7 @@
 # 07 — Glossary
 
-<!-- Updated on: 2026-12-13 (#216: repeated-query reset).
+<!-- Updated on: 2026-12-22 (#217: small-threshold FindPivots forest selection).
+     Previous update 2026-12-13 (#216: repeated-query reset).
      Previous update 2026-12-08 (#215: buildIndex(edges) skips numeric sorting for exact dense
      zero-based IDs via an O(n) membership check and identity ids/indexOf maps; all other ID
      sets retain the numeric-sort fallback; construction-only, no label/API change, no bump.
@@ -238,7 +239,9 @@ Quick lookup for the symbols and terms used across the paper, the notes, and the
   frontier `S` (indices), relaxing the shared typed-array `labels` **in place** over the
   `csr` graph; `< B` (composite) gates membership in `W` only (the d̂ write is
   unconditional). Returns `{ pivots, W }` (= the paper's `P, W`, index sets), with
-  `|pivots| ≤ |W|/k`; the forest is the canonical `labels.preds` pointers. Internal
+  `|pivots| ≤ |W|/k`; the forest is the canonical `labels.preds` pointers. For the
+  forest case at `k = 1` every source is a pivot; at `k = 2` exactly the roots of
+  a non-source child are pivots. #217 selects these without constructing the forest. Internal
   (not re-exported from `index.mjs`).
 - **Early exit** (#44) — `findPivots`' first branch: as soon as `|W| > k·|S|` after a round,
   return `pivots = S` — the frontier is already small relative to `W`.
