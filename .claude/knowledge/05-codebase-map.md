@@ -1,7 +1,7 @@
 # 05 — Codebase Map (current state)
 
-<!-- BOOKMARK-COMMIT: 52b2b9bb98dcee47569bec87f928285359d85b47 -->
-<!-- PENDING-PR-BRANCH: feat/distances-by-source-223 -->
+<!-- BOOKMARK-COMMIT: c0e08f902afb11c169d30960da498ea17da8f657 -->
+<!-- PENDING-PR-BRANCH: feat/issue-221 -->
 <!-- Last validated: 2026-12-17 against main c0e08f9 and issue #221 changes. The bounded and unbounded return cases were verified against the multi-source tests. -->
 
 
