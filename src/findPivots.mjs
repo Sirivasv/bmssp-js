@@ -107,6 +107,23 @@ function findPivots(B, S, labels, csr, k) {
     }
   }
 
+  // A tree already contains its source. For the common thresholds one and
+  // two, a forest traversal cannot add information: every source qualifies
+  // for one, and for two exactly the sources with a direct child qualify.
+  // Preserve source order and exclude the other source roots as children.
+  if (rounds === 1) return { pivots: sourceSet, W };
+  if (rounds === 2) {
+    const parents = new Set();
+    for (const v of W) {
+      if (!sourceSet.has(v)) parents.add(labels.preds[v]);
+    }
+    const pivots = new Set();
+    for (const x of sources) {
+      if (parents.has(x)) pivots.add(x);
+    }
+    return { pivots, W };
+  }
+
   // Forest of canonical predecessors inside W: every vertex of W \ S was
   // (re-)labeled through some layer member during this call, so its
   // recorded pred is in W and parent chains end in S

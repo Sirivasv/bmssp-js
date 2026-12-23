@@ -1,8 +1,8 @@
 # 05 — Codebase Map (current state)
 
-<!-- BOOKMARK-COMMIT: 52b2b9bb98dcee47569bec87f928285359d85b47 -->
-<!-- PENDING-PR-BRANCH: docs/issue-220 -->
-<!-- Last validated: 2026-12-18 against main 52b2b9b and the static API reference changes for #220. -->
+<!-- BOOKMARK-COMMIT: d7e3c30c3d8359c02ea3d88203d7b091df0bdb77 -->
+<!-- PENDING-PR-BRANCH: perf/issue-217-small-pivot-forest -->
+<!-- Last validated: 2026-12-22 against main d7e3c30 and the small-threshold FindPivots optimization for #217. -->
 
 
 Snapshot of what exists in `bmssp-js` today, so you know what to build on vs. what's missing.
@@ -98,7 +98,7 @@ test/
   select.test.mjs         # #167: 9 partitionByRank tests — every-rank contract, worst-case orderings, duplicates, determinism
   heap.test.mjs           # #41: 16 MinHeap tests incl. a seeded stress test vs. a naive queue
   baseCase.test.mjs       # #40: 13 BaseCase tests incl. seeded oracle-comparison stress
-  findPivots.test.mjs     # #44: 12 FindPivots tests incl. two seeded oracle stress tests
+  findPivots.test.mjs     # #44/#217: 14 FindPivots tests incl. seeded oracle stress and small-threshold contracts
   benchmarks.test.mjs     # #170: 9 harness tests — dijkstra-adj vs shipped oracle, counters, countMismatches both branches, tiny-scenario report shape + zero mismatches
   README.md               # test-suite principles (everything seeded, no data files) + file map
 benchmarks/               # dependency-free benchmark harness, `npm run bench` / `npm run bench:counts`
@@ -537,8 +537,11 @@ tight-edge forest is simply the canonical predecessor pointers (`labels.preds[v]
 vertex of `W \ S` hangs off its pred (always itself in `W`), a DAG or tight cycle is
 impossible (one pred per vertex; zero-weight edges strictly increase hops), parent chains
 always end in `S`, and `S` members are roots by definition. Pivots = `S`-roots of trees
-with `≥ k` vertices; `|pivots| ≤ |W|/k`. The two #44-era tie ambiguities are resolved by
-construction. Note: a source with key ≥ `B` can still be returned as a pivot (early exit
+with `≥ k` vertices; `|pivots| ≤ |W|/k`. Since #217, the forest case for `k = 1`
+returns the source set copy directly; `k = 2` collects parent IDs of `W \ S`
+and selects the source roots that have at least one such child, preserving source
+order. The general forest traversal remains for `k >= 3`. The two #44-era tie ambiguities
+are resolved by construction. Note: a source with key ≥ `B` can still be returned as a pivot (early exit
 copies all of `S`, and direct multi-source callers may pass such sources); `bmsspIndex()`
 filters them at seeding.
 
@@ -662,7 +665,7 @@ every accepted shape. See §"Flexible inputs (#172)" for the per-shape contract.
   composite bound keyed on a non-node id, a partial level-0 scalar projection, and an
   unknown-source throw.
 - `test/blockList.test.mjs` (25), `test/heap.test.mjs` (16), `test/baseCase.test.mjs` (13),
-  `test/findPivots.test.mjs` (12): per-module contracts incl. seeded stress — see the
+  `test/findPivots.test.mjs` (14): per-module contracts incl. seeded stress — see the
   module sections above. (Since #205 the `baseCase`/`findPivots` tests drive the functions
   in **dense-index space**: fixtures build a `BMSSP`, seed `g.labels.dist`, pass
   `idxSet(...)` / `g.csr`, and translate results back with `g.ids`. Since #163 the baseCase
@@ -834,13 +837,12 @@ BMSSP-vs-Dijkstra head-to-head itself:
 | Public-API stabilization + 1.0→2.0 migration note | `src/bmssp.mjs` (JSDoc) + `MIGRATION.md` + `docs/index.html` + `examples/` + `test/publicApi.test.mjs` | #173 | ✅ merged (PR #210, **major → 2.0.0**, released 2026-07-21 — milestone-closing) |
 | Direct-CSR construction: build index/CSR from the input, remove public `graph`/`adjacency` | `src/bmssp.mjs` (constructor/buildIndex/getEdges) + `test/helpers.mjs` + `benchmarks/bench-util.mjs` + test/docs migration | #212 | ✅ merged (PR #213, **major → 3.0.0**, released 2026-07-22; milestone closed) |
 | Skip ID sorting for dense `0..n-1` inputs, retaining sorted fallback | `src/bmssp.mjs` (`hasDenseNodeIDs`, `buildDenseIdIndex`, `buildSortedIdIndex`) + `test/graph.test.mjs` | #215 | ✅ merged in #275 |
-| Skip redundant Infinity writes for repeated queries | `src/bmssp.mjs` + `test/repeatedReset.test.mjs` | #216 | ✅ done-pending-merge; no version bump |
+| Skip redundant Infinity writes for repeated queries | `src/bmssp.mjs` + `test/repeatedReset.test.mjs` | #216 | ✅ merged in #276; no version bump |
+| Small-threshold FindPivots forest selection | `src/findPivots.mjs` + tests + HEAD-TO-HEAD addendum | #217 | implemented pending merge; milestone-closing 3.1.0 |
 
 Milestones `1.0.0`–`3.0.0` are **closed and released**; `3.0.0` shipped 2026-07-22 after
 PR #213 merged the milestone-closing #212 direct-CSR construction and removed the public
-`this.graph` / `this.adjacency` fields. Current package version and latest tag are both
-`3.0.0`. Milestone `3.1.0` (performance) is open with #215 (this branch), #216 (fast repeated-
-run reset), and #217 (profile-guided optimization); #215 is the first planned increment, but
-the milestone remains open after it because #216 and #217 are still outstanding. The live
-milestone and issue reconciliation, including 3.2.0, 3.3.0 and 4.0.0, is in
+`this.graph` / `this.adjacency` fields. The latest tag remains `3.0.0`; this milestone-closing
+#217 branch carries the `3.1.0` version bump pending merge and maintainer release. #215 and
+#216 have merged. The live milestone and issue reconciliation, including 3.2.0, 3.3.0 and 4.0.0, is in
 [06-milestones-roadmap.md](06-milestones-roadmap.md).

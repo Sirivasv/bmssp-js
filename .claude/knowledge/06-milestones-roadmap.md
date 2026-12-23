@@ -1,14 +1,10 @@
 # 06 — Milestones Roadmap
 
-<!-- SYNCED-FROM-GITHUB: 2026-12-13 (Phase C of #216, branch issue-216-repeated-reset,
-     based on main 7195a50556665ea0b17d7525f6be418a53ef275f). Milestones 1.0.0–3.0.0 are
-     CLOSED + RELEASED. Open milestones: 3.1.0 (#216/#217), 3.2.0 (#218–#220),
-     3.3.0 (#221–#223), 4.0.0 (#224). #216 is recorded as done-pending-merge. 3.1.0 stays
-     open because #217 remains. -->
-<!-- Current package version: 3.0.0; latest release/tag is 3.0.0 (published 2026-07-22),
-     and the tag matches package.json. #216 is a mid-3.1.0 performance optimization, not a
-     bug fix or milestone closer, so this branch makes no version bump and creates no tag
-     or release. -->
+<!-- SYNCED-FROM-GITHUB: 2026-12-22 (Phase C of #217, based on main
+     d7e3c30c3d8359c02ea3d88203d7b091df0bdb77). #215 and #216 are merged; #217 is the only
+     open issue in the 3.1.0 milestone and is implemented pending merge by this branch. -->
+<!-- Current branch package version: 3.1.0; latest release/tag remains 3.0.0
+     (published 2026-07-22). No tag or release has been created. -->
 <!-- Release-discussion convention (user-directed 2026-07-21): every GitHub Release also
      creates a linked discussion — pass --discussion-category "Announcements" to
      gh release create (the UI's "Create a discussion for this release" checkbox) -->
@@ -47,11 +43,17 @@ it runs the same Phase C reconciliation directly on `main`.
 
 ## 📋 Roadmap proposals (pending owner approval)
 
-**For #216 (mid-3.1.0) — proposals for later owner review:**
+**For #217 (milestone-closing 3.1.0) — proposal for later owner review:**
 
-1. **Benchmark #217 against the merged #216 reset.** Separate connected and
-   small-component cases; report one-shot cost as well as repeated queries. Keep
-   3.1.0 open for #217.
+After #217 merges, close milestone 3.1.0 and follow the existing release procedure.
+No additional issue changes are proposed: the remaining roadmap scopes are unchanged.
+No issue, milestone, tag or release changes were made.
+
+**Previous #216 proposals for owner review:**
+
+1. **Benchmark #217 against the merged #216 reset.** The current pass uses the
+   native six-scenario benchmark against main with #216 merged. Dedicated connected vs.
+   small-component repeated-query benchmarks can remain a follow-up if useful.
 2. **Clarify #220's documentation-generation acceptance.** Make TypeDoc/reference generation
    explicitly optional or dependent on #218 (.d.ts); the current `static.yml` deploys `docs/`
    but does not generate API docs. Keep 3.2.0 and the current issue assignments unchanged.
@@ -64,8 +66,8 @@ it runs the same Phase C reconciliation directly on `main`.
    fields remain public, and make the raw `bmssp(l, B, S)` keep-versus-advanced-API decision an
    explicit owner choice. Keep #224 in 4.0.0.
 
-No new issue, milestone move, due date, or milestone closure is proposed. These are Phase E
-gated GitHub edits: execute only after owner confirmation, one confirmation per edit. No issue
+For the previous #216 proposals, no new issue, milestone move, due date, or milestone closure
+was proposed. These are Phase E gated GitHub edits: execute only after owner confirmation, one confirmation per edit. No issue
 or milestone edits were made for these proposals.
 
 _Previously executed proposals (kept for provenance):_
@@ -144,10 +146,9 @@ executed 2026-07-17.)_
 
 ## Project history and current reconciliation
 
-- **Latest reconciliation (2026-12-13):** package version and latest tag/release are both
-  `3.0.0`; #216 is recorded as done-pending-merge, with no version bump. Open milestones are
-  3.1.0 (#216/#217), 3.2.0 (#218–#220),
-  3.3.0 (#221–#223), and 4.0.0 (#224); see the detailed tables below.
+- **Latest reconciliation (2026-12-22):** #216 merged in #276; only #217 remains open
+  in milestone 3.1.0. This branch implements #217 and carries the milestone-closing
+  `3.1.0` bump pending merge; latest release/tag remains `3.0.0`.
 - **Milestone `1.0.0`:** **closed on GitHub** — all 11 issues done. The algorithm is
   functional end-to-end.
 - **#161 property/fuzz suite:** merged (PR #184) and released as `1.0.1`.
@@ -465,16 +466,16 @@ major version.
 ## Milestone `3.1.0` (milestone #6) — performance — OPEN
 
 Post-3.0.0 non-breaking engine/construction speedups, profiled and measured. Build order:
-#215 merged in #275. After #216 merges, profile #217 against that baseline.
+#215 merged in #275 and #216 merged in #276. #217 was profiled against the resulting main.
 
 | # | Issue | Labels | Notes |
 |---|---|---|---|
 | 215 | Skip the id sort in `buildIndex` for already-dense (`0..n-1`) inputs | enhancement · help wanted | ✅ merged in #275. O(n) identity-index fast path; numeric-sort fallback retained; dense and gapped A/B measured; no bump (mid-milestone, non-bugfix) |
-| 216 | Fast per-run reset for repeated SSSP queries | enhancement · help wanted | ✅ done-pending-merge; skip redundant Infinity writes after sparse runs, preserving fresh-run semantics |
-| 217 | Profile-guided constant-factor pass (BlockList + relaxation), post-#212 | enhancement · help wanted | OPEN; profile first and retain A/B, oracle/fuzz/determinism, and comparison-count evidence; declare whether #216 is in the baseline |
+| 216 | Fast per-run reset for repeated SSSP queries | enhancement · help wanted | ✅ merged in #276; skip redundant Infinity writes after sparse runs, preserving fresh-run semantics |
+| 217 | Profile-guided constant-factor pass (BlockList + relaxation), post-#212 | enhancement · help wanted | implemented pending merge; skip forest construction at thresholds 1 and 2, preserve general traversal; measured against main including #216 (HEAD-TO-HEAD addendum) |
 
-The milestone remains open after #216 because #217 remains. No milestone
-closure or re-scoping is proposed here.
+Only #217 remains open in this milestone; closing it would complete 3.1.0. Milestone
+closure and release remain maintainer actions after merge.
 
 ## Milestone `3.2.0` (milestone #7) — developer experience & interop — OPEN
 

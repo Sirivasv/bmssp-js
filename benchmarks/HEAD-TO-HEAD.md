@@ -200,3 +200,68 @@ algorithm and its canonical choices are byte-for-byte identical, only the storag
 which is exactly what the untouched determinism + oracle suites certify. BMSSP is now within
 ~1.1–1.4× of Dijkstra's wall-clock on sparse graphs; the remaining gap is ordinary JS
 constant factors, with typed/flexible inputs (#172) the next lever.
+
+## Addendum — #217 small-threshold FindPivots forest selection (2026-12-22)
+
+Profiled the native harness on main `d7e3c30c3d8359c02ea3d88203d7b091df0bdb77`
+(includes #215 and #216), Node v24.24.0, linux/x64, AMD EPYC 9V74 cloud CPU.
+With `node --cpu-prof benchmarks/run.mjs`, the BMSSP engine's recursion,
+`syncLabelsOut` and `findPivots` were prominent in the self-time samples;
+`findPivots` alone accounted for about 1.2 s. A separate non-timed instrumentation
+run showed `k = 2` for all six benchmark graphs, with 303,917 cumulative `W`
+vertices entering the forest branch on the 300k sparse scenario alone.
+
+The forest threshold of one or two can be decided without allocating child lists
+or walking a tree: every source is itself a root, and a tree has at least two
+vertices iff its source has a direct non-source child in `W`. Collect canonical
+parent IDs from `W` excluding all source roots, then select sources in their
+original order. For `k >= 3` the existing forest traversal is unchanged.
+The round/relaxation and early-exit logic is unchanged; the forest branch still
+uses O(|W| + |S|) time and O(|W|) additional space.
+
+A/B methodology: three fresh-process pairs of `node benchmarks/run.mjs` on
+unmodified main (A) and the threshold change (B), alternating A/B, B/A, A/B.
+Each scenario's algorithm time is the native harness median of three measured
+runs after a warm-up, excluding construction. All six scenarios had zero
+Dijkstra mismatches in each report. Here are the medians across the three
+reports for each variant:
+
+| Scenario | Main ms | Patched ms |
+| --- | ---: | ---: |
+| sparse-random (50k) | 98.20 | 107.99 |
+| dense-random | 38.02 | 34.34 |
+| grid-4nbr | 84.33 | 78.07 |
+| chain | 50.07 | 49.13 |
+| star | 230.73 | 233.44 |
+| sparse-random-l4 (300k) | 1322.81 | 1201.22 |
+
+Sum of the six scenario medians within each paired report (not full harness
+elapsed time): 1915.94 → 1698.57 ms, 1804.21 → 1642.83 ms, 1805.38 → 1771.31 ms
+(−11.3%, −8.9%, −1.9%). The 300k sparse scenario was faster in each pair
+(1372.69 → 1194.15, 1322.81 → 1201.22, 1303.06 → 1246.48 ms); its median improved
+by 9.2%. Timing variation on this shared machine is evident, particularly in the
+50k sparse and star rows. Two independently repeated native A/B pairs gave
+sums of 1963.25 → 1825.71 ms (−7.0%) and 1785.06 → 1896.97 ms (+6.3%),
+with zero mismatches; the 300k sparse scenario improved in the first pair
+and regressed in the second. Four of five aggregate pairs improved, but
+whole-suite speedup is not guaranteed. A separate forest-heavy synthetic
+probe (60k source roots, 30k children, threshold 2; 5 warmup pairs, 14
+alternating measured pairs, label initialization outside timing) showed
+a median 30.29 → 22.52 ms (−25.7%), with the shortcut faster in 13/14 pairs
+and expected pivots and W sizes unchanged. Two explored alternatives
+(reducing redundant source/forest containers without the threshold shortcut,
+and reusing the BlockList tail and singleton lookup) were not kept because
+their paired timings did not establish a reliable net gain.
+
+`npm run bench:counts` gives exactly the same comparison counts as main, with
+all oracle mismatches zero:
+
+| Scenario | Dijkstra comparisons | BMSSP comparisons (both) | Ratio |
+| --- | ---: | ---: | ---: |
+| sparse d3 n=50k | 1,653,644 | 1,578,337 | 0.95x |
+| sparse d3 n=200k | 7,509,518 | 5,694,788 | 0.76x |
+| sparse d3 n=1M | 42,809,732 | 28,034,859 | 0.65x |
+| grid 700x700 | 15,269,647 | 16,859,074 | 1.10x |
+
+The sparse comparison-count crossover stays below 50k. The shortcut changes
+only forest selection, not the counted key comparisons.
