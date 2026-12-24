@@ -256,6 +256,7 @@ Quick lookup for the symbols and terms used across the paper, the notes, and the
   (`boundToEngine`), runs `bmsspIndex`, then mirrors labels back (`syncLabelsOut`) and
   translates the result to ids (`keyToPublic`). Returns `{ bound, boundKey, vertices }`
   (= the paper's `B'`, its composite key, `U`); scalar `B` in → scalar `bound` out.
+- **`distancesBySource(sources)`** (#223) — independent distance maps keyed by source. Omit sources for all pairs.
 - **`calculateShortestPathsFrom(sources, { bound })`** (#171) — the PUBLIC multi-source /
   bounded entrypoint: the ergonomic surface over `bmssp(topLevel, B, S)`. Normalizes
   `sources` (a `Map<id,dist>`, object `{id:dist}`, array of `[id,dist]` pairs, or bare id

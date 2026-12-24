@@ -501,6 +501,25 @@ class BMSSP {
     this.syncLabelsOut();
   }
 
+  /** Return independent distance snapshots in first-seen source order. */
+  distancesBySource(sources = this.nodeIDs) {
+    if (sources == null || typeof sources[Symbol.iterator] !== "function") {
+      throw new TypeError("Expected an iterable of source nodes");
+    }
+    const unique = new Set(sources);
+    for (const source of unique) {
+      if (!this.nodeIDs.has(source)) {
+        throw new Error("Start node not found in the graph");
+      }
+    }
+    const rows = new Map();
+    for (const source of unique) {
+      this.calculateShortestPaths(source);
+      rows.set(source, new Map(this.shortestPaths));
+    }
+    return rows;
+  }
+
   // Internal (#171): reduce the flexible `sources` argument of
   // calculateShortestPathsFrom to a Map<id, initialDistance>. Accepts a
   // Map<id, dist>, a plain object { id: dist } (numeric-string keys coerced
