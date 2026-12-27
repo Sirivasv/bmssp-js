@@ -1,8 +1,8 @@
 # 05 — Codebase Map (current state)
 
-<!-- BOOKMARK-COMMIT: d7e3c30c3d8359c02ea3d88203d7b091df0bdb77 -->
-<!-- PENDING-PR-BRANCH: perf/issue-217-small-pivot-forest -->
-<!-- Last validated: 2026-12-22 against main d7e3c30 and the small-threshold FindPivots optimization for #217. -->
+<!-- BOOKMARK-COMMIT: 202e7ed3f2690a37cb0bd1d953eed4743106a3cf -->
+<!-- PENDING-PR-BRANCH: feat/yen-222 -->
+<!-- Last validated: 2026-12-27 against main 202e7ed and #222. -->
 
 
 Snapshot of what exists in `bmssp-js` today, so you know what to build on vs. what's missing.
@@ -178,6 +178,7 @@ class BMSSP {
                                    //      bmsspIndex, translate out → { bound, boundKey, vertices }
   bmsspIndex(l, boundKey, S)       // #43 + #205: Algorithm 3 recursion, entirely in dense-index
                                    //      space (S/U = indices, keys = [len,hops,index], CSR + labels)
+  kShortestPaths(source, target, k) // #222: Yen using filtered engines and MinHeap, tested in test/yen.test.mjs
   distancesBySource(sources = this.nodeIDs) // #223: independent distance maps per source
   calculateShortestPaths(startNode)// #43: validates, sets labels.dist[startIdx] = 0, runs
                                    //      bmsspIndex(topLevel, ∞, {startIdx}), then syncLabelsOut

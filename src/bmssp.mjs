@@ -1,3 +1,4 @@
+import { MinHeap } from "./heap.mjs";
 import { baseCase } from "./baseCase.mjs";
 import { findPivots } from "./findPivots.mjs";
 import { BlockList } from "./blockList.mjs";
@@ -670,6 +671,82 @@ class BMSSP {
       path.push(current);
     }
     return path.reverse();
+  }
+  /**
+   * Yen's loopless paths, distinct by node sequence. Temporary engines
+   * keep the caller's most recent shortest-path tree intact.
+   * @param {number} source - Start vertex
+   * @param {number} target - Destination vertex
+   * @param {number} k - Maximum number of paths
+   * @returns {Array<{path: number[], distance: number}>} Ranked paths
+   */
+  kShortestPaths(source, target, k) {
+    if (!Number.isSafeInteger(k) || k < 0)
+      throw new RangeError("k must be a nonnegative safe integer");
+    if (!this.nodeIDs.has(source) || !this.nodeIDs.has(target))
+      throw new Error("Source or target not found in the graph");
+    if (!k) return [];
+    if (source === target) return [{ path: [source], distance: 0 }];
+
+    // Parallel edges describe the same node sequence. Keep its cheapest cost.
+    const edges = new Map();
+    for (const u of this.nodeIDs) {
+      const row = new Map();
+      for (const [v, w] of this.getEdges(u))
+        row.set(v, Math.min(row.get(v) ?? Infinity, w));
+      edges.set(u, row);
+    }
+    const ranked = [];
+    const seen = new Set();
+    const queue = new MinHeap((a, b) => {
+      const order = a.distance - b.distance || a.path.length - b.path.length;
+      if (order) return order;
+      // Follow the engine's canonical predecessor order back from target.
+      for (let i = a.path.length - 2; i >= 0; i--)
+        if (a.path[i] !== b.path[i]) return a.path[i] - b.path[i];
+      return 0;
+    });
+    function offer(root, spur, blocked, cost) {
+      const excluded = new Set(root);
+      const graph = new Map();
+      for (const [u, row] of edges) {
+        if (excluded.has(u)) continue;
+        graph.set(
+          u,
+          [...row].filter(
+            ([v]) => !excluded.has(v) && !(u === spur && blocked.has(v)),
+          ),
+        );
+      }
+      const engine = new BMSSP(graph);
+      engine.calculateShortestPaths(spur);
+      const suffix = engine.reconstructPath(target);
+      if (!suffix.length) return;
+      const path = root.concat(suffix);
+      const id = path.join(",");
+      if (seen.has(id)) return;
+      seen.add(id);
+      for (let j = 1; j < suffix.length; j++)
+        cost += edges.get(suffix[j - 1]).get(suffix[j]);
+      queue.insert(id, { path, distance: cost });
+    }
+    offer([], source, new Set(), 0);
+    while (!queue.isEmpty()) {
+      const next = queue.extractMin().value;
+      ranked.push(next);
+      if (ranked.length === k) break;
+      let prefixMatches = ranked;
+      let cost = 0;
+      const { path } = next;
+      for (let i = 0; i < path.length - 1; i++) {
+        // Exclude every accepted continuation sharing this exact prefix.
+        prefixMatches = prefixMatches.filter((p) => p.path[i] === path[i]);
+        const blocked = new Set(prefixMatches.map((p) => p.path[i + 1]));
+        offer(path.slice(0, i), path[i], blocked, cost);
+        cost += edges.get(path[i]).get(path[i + 1]);
+      }
+    }
+    return ranked;
   }
 }
 

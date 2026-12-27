@@ -7,6 +7,8 @@ new BMSSP(edges);
 new BMSSP(new Map([[0, [[1, 2]] as const]]));
 new BMSSP({ 0: [[1, 2]], 2: [] });
 engine.calculateShortestPaths(0);
+const alternatives: Array<{ path: number[]; distance: number }> = engine.kShortestPaths(0, 2, 3);
+void alternatives;
 const rows: Map<number, Map<number, number>> = engine.distancesBySource([0, 1]);
 engine.distancesBySource();
 // @ts-expect-error sources must be numeric

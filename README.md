@@ -357,6 +357,26 @@ Unknown sources fail before the first run. Snapshots use O(kV) space for
 k distinct sources and V vertices. For large graphs, process one source
 at a time with calculateShortestPaths to avoid storing the full matrix.
 
+## Alternative loopless paths
+
+Use Yen's algorithm to rank distinct node sequences between two vertices.
+
+~~~js
+const routes = new BMSSP([[0, 1, 2], [1, 2, 1], [0, 2, 4]]);
+routes.kShortestPaths(0, 2, 3);
+// [{ path: [0, 1, 2], distance: 3 }, { path: [0, 2], distance: 4 }]
+~~~
+
+Both vertices must exist. Pass a nonnegative safe integer for k. Zero or
+an unreachable destination gives an empty array. A vertex has just one
+simple path to itself, of length zero. Parallel edges use the lowest weight.
+Equal distances prefer fewer hops, then smaller predecessor IDs working
+backward from the destination. Existing shortest-path labels stay intact.
+
+For small k, each accepted path adds at most V − 1 spur searches. Each
+search builds a filtered graph and runs the single-source engine. This
+can cost substantially more than one shortest-path query.
+
 ## License
 
 [MPL-2.0](LICENSE)
