@@ -362,6 +362,8 @@ at a time with calculateShortestPaths to avoid storing the full matrix.
 Use Yen's algorithm to rank distinct node sequences between two vertices.
 
 ~~~js
+import { BMSSP } from "bmssp";
+
 const routes = new BMSSP([[0, 1, 2], [1, 2, 1], [0, 2, 4]]);
 routes.kShortestPaths(0, 2, 3);
 // [{ path: [0, 1, 2], distance: 3 }, { path: [0, 2], distance: 4 }]
