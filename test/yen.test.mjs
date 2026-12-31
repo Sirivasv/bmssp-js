@@ -1,5 +1,27 @@
-import { test, expect } from "@jest/globals";
+import { test, expect, jest } from "@jest/globals";
 import { BMSSP } from "../index.mjs";
+import { MinHeap } from "../src/heap.mjs";
+
+test("the Yen heap compares independent copies of the same route as equal", () => {
+  // Duplicate routes are filtered before insertion. Observe the real queue
+  // without disabling deduplication or exposing a new public comparator.
+  const graph = new BMSSP([
+    [0, 1, 2],
+    [1, 2, 3],
+  ]);
+  const extract = jest.spyOn(MinHeap.prototype, "extractMin");
+  try {
+    const [route] = graph.kShortestPaths(0, 2, 1);
+    const index = extract.mock.results.findIndex(
+      (result) => result.value?.value === route,
+    );
+    expect(index).toBeGreaterThanOrEqual(0);
+    const queue = extract.mock.contexts[index];
+    expect(queue.compare(route, { path: [0, 1, 2], distance: 5 })).toBe(0);
+  } finally {
+    extract.mockRestore();
+  }
+});
 
 test("isolated nodes, bounds and parallel edges preserve previous labels", () => {
   const g = new BMSSP(
