@@ -25,6 +25,7 @@ export class BMSSP {
   hops: Map<number, number>;
   preds: Map<number, number>;
 
+  kShortestPaths(source: number, target: number, k: number): Array<{ path: number[]; distance: number }>;
   distancesBySource(sources?: Iterable<number>): Map<number, Map<number, number>>;
   calculateShortestPaths(source: number): void;
   calculateShortestPathsFrom(sources: Sources, options: { bound?: number; returnResult: true }): MultiSourceResult;

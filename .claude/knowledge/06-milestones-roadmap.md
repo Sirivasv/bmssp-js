@@ -499,8 +499,10 @@ make each proposed result/API contract explicit.
 | # | Issue | Labels | Notes |
 |---|---|---|---|
 | 221 | Richer multi-source return — optional `{ bound, vertices }` | enhancement · help wanted | Ready for review. `returnResult: true` returns the scalar BMSSP boundary and a set of completed original node IDs. |
-| 222 | k-shortest paths (Yen's algorithm) on the SSSP core | enhancement · help wanted | OPEN; clarify `k` validation/edge cases, unreachable targets, duplicate edges, and deterministic output |
-| 223 | One-to-many / all-pairs convenience wrapper | enhancement · help wanted | DONE pending merge; both modes reuse the single-source reset, preserving source order with O(kV) snapshot storage |
+| 222 | k-shortest paths (Yen's algorithm) on the SSSP core | enhancement · help wanted | DONE pending merge. Nonnegative safe k, empty for unreachable, cheapest parallel edge, canonical predecessor order |
+| 223 | One-to-many / all-pairs convenience wrapper | enhancement · help wanted | MERGED in #283. Both modes reuse the single-source reset, preserving source order with O(kV) snapshot storage |
+
+**Roadmap proposals (#222)** — Benchmark filtered graph construction on long paths before considering engine-level edge masks. Preserve the #222 exhaustive oracle when hiding internals in #224.
 
 ## Milestone `4.0.0` (milestone #9) — API evolution / engine encapsulation — OPEN
 
